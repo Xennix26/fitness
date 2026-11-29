@@ -2,7 +2,7 @@
 // Pose: { x, y (Hüfte), torso, head?, front?, armL, armR?, legL, legR? }
 // Winkel in Grad: 0 = nach unten, 90 = nach rechts, 180 = nach oben. Gliedmassen absolut, nicht relativ.
 // Gliedmasse: [oben, unten] oder { to: [x, y], bend: 1 | -1 } (Zielpunkt, Gelenk wird berechnet).
-export const SEG = { torso: 50, neck: 13, headR: 10, ua: 26, fa: 24, th: 34, sh: 34, shoulderW: 13, hipW: 8 };
+export const SEG = { torso: 50, neck: 24, headR: 11, ua: 26, fa: 24, th: 34, sh: 34, shoulderW: 13, hipW: 8 };
 
 const R = Math.PI / 180;
 const dir = a => [Math.sin(a * R), Math.cos(a * R)];
@@ -73,27 +73,35 @@ function drawProps(svg, props = []) {
   }
 }
 
+// Piktogramm-Stil: verjüngte, gefüllte Kapseln. Kapsel von a (Breite w1) nach b (Breite w2) als ein SVG-Pfad.
+const f1 = n => n.toFixed(1);
+const dot = ([x, y], r) => `M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0`;
+function capsule(a, b, w1, w2) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+  const P = (p, w, s) => `${f1(p[0] + nx * w / 2 * s)} ${f1(p[1] + ny * w / 2 * s)}`;
+  return `M${P(a, w1, 1)}L${P(b, w2, 1)}L${P(b, w2, -1)}L${P(a, w1, -1)}Z` + dot(a, w1 / 2) + dot(b, w2 / 2);
+}
+const GAP = 5; // helle Kante zwischen nahen und fernen Gliedern
+const arm = (j, s, g = 0) => capsule(j['sh' + s], j['elbow' + s], 10 + g, 8 + g) + capsule(j['elbow' + s], j['hand' + s], 8 + g, 6 + g);
+const leg = (j, s, g = 0) => capsule(j['hip' + s], j['knee' + s], 13 + g, 10 + g) + capsule(j['knee' + s], j['foot' + s], 10 + g, 7 + g);
+
 export function createFigure(svg, props) {
   svg.setAttribute('viewBox', '0 0 200 200');
   svg.replaceChildren();
   svg.append(el('line', { x1: 8, y1: 181, x2: 192, y2: 181, class: 'fig-ground' }));
   drawProps(svg, props);
   const g = el('g', { class: 'fig' });
-  const mk = cls => { const p = el('polyline', { class: cls }); g.append(p); return p; };
-  const parts = { armL: mk('fig-far'), legL: mk('fig-far'), body: mk('fig-near'), legR: mk('fig-near'), armR: mk('fig-near') };
-  const head = el('circle', { r: SEG.headR, class: 'fig-head' });
-  g.append(head);
+  const mk = cls => { const p = el('path', { class: cls }); g.append(p); return p; };
+  const back = mk('fig-body'), torso = mk('fig-body'), legGap = mk('fig-gap'), legR = mk('fig-body'), armGap = mk('fig-gap'), armR = mk('fig-body');
   svg.append(g);
   return pose => {
-    const j = joints(pose), pts = (...ps) => ps.map(q => q.map(n => n.toFixed(1)).join(',')).join(' ');
-    const far = pose.front ? 'fig-near' : 'fig-far';
-    parts.armL.setAttribute('class', far); parts.legL.setAttribute('class', far);
-    parts.armL.setAttribute('points', pts(j.shL, j.elbowL, j.handL));
-    parts.armR.setAttribute('points', pts(j.shR, j.elbowR, j.handR));
-    parts.legL.setAttribute('points', pts(j.hipL, j.kneeL, j.footL));
-    parts.legR.setAttribute('points', pts(j.hipR, j.kneeR, j.footR));
-    parts.body.setAttribute('points', pose.front ? pts(j.shL, j.shR, j.shoulder, j.hip, j.hipL, j.hipR, j.hip, j.shoulder) : pts(j.hip, j.shoulder));
-    head.setAttribute('cx', j.head[0].toFixed(1)); head.setAttribute('cy', j.head[1].toFixed(1));
+    const j = joints(pose), side = !pose.front;
+    back.setAttribute('d', arm(j, 'L') + leg(j, 'L'));
+    torso.setAttribute('d', (side ? capsule(j.hip, j.shoulder, 23, 21) : capsule(j.hip, j.shoulder, 20, 28)) + dot(j.head, SEG.headR));
+    legGap.setAttribute('d', side ? leg(j, 'R', GAP) : '');
+    legR.setAttribute('d', leg(j, 'R'));
+    armGap.setAttribute('d', side ? arm(j, 'R', GAP) : '');
+    armR.setAttribute('d', arm(j, 'R'));
   };
 }
 

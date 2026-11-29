@@ -47,7 +47,7 @@ test('every exercise pose resolves to finite numbers and stays inside the pictur
     for (const [name, [x, y]] of Object.entries(j)) {
       assert.ok(x >= 0 && x <= 200 && y >= 0 && y <= 182, `${e.id}/${lvl} ${name} ${x.toFixed(0)},${y.toFixed(0)}`);
     }
-    assert.ok(j.head[1] - SEG.headR >= 0, `${e.id}/${lvl} head`);
+    assert.ok(j.head[1] - SEG.headR >= 0 && j.head[1] + SEG.headR <= 184, `${e.id}/${lvl} head ${j.head[1].toFixed(0)}`);
   }
 });
 
@@ -58,4 +58,9 @@ test('poseAt stays in range, also for a first frame slightly before the start', 
   }
   assert.deepEqual(poseAt(-16, 1000, 3), { i: 0, f: 0 });
   assert.deepEqual(poseAt(1500, 1000, 3), { i: 1, f: 0.5 });
+});
+
+test('pictogram head floats free of the torso', () => {
+  // Rumpfkappe (Breite 21, Radius 10.5) + Lücke + Kopfradius
+  assert.ok(SEG.neck - 10.5 - SEG.headR >= 2, `gap ${SEG.neck - 10.5 - SEG.headR}`);
 });
