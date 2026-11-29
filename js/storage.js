@@ -16,9 +16,9 @@ export function clamp(s) {
 const empty = () => ({ settings: null, trainedDays: [], completedSinceSuggestion: 0 });
 
 // Speicher kann fehlen, gesperrt oder kaputt sein (privates Fenster, gelöschte Daten): dann Ersteinrichtung.
-export function load(store = globalThis.localStorage) {
+export function load(store) {
   try {
-    const raw = JSON.parse(store.getItem(KEY));
+    const raw = JSON.parse((store ?? globalThis.localStorage).getItem(KEY)); // Getter kann bei gesperrtem Speicher werfen
     if (!raw || typeof raw !== 'object') return empty();
     const settings = raw.settings && typeof raw.settings === 'object'
       ? clamp({ ...DEFAULTS(Number(raw.settings.level) || 2), ...raw.settings }) : null;
@@ -27,12 +27,12 @@ export function load(store = globalThis.localStorage) {
   } catch { return empty(); }
 }
 
-export function save(state, store = globalThis.localStorage) {
+export function save(state, store) {
   try {
-    store.setItem(KEY, JSON.stringify({ ...state, trainedDays: [...new Set(state.trainedDays)].sort() }));
+    (store ?? globalThis.localStorage).setItem(KEY, JSON.stringify({ ...state, trainedDays: [...new Set(state.trainedDays)].sort() }));
   } catch { /* Speicher nicht verfügbar: App läuft weiter, merkt sich aber nichts */ }
 }
 
-export function reset(store = globalThis.localStorage) {
-  try { store.removeItem(KEY); } catch { /* egal */ }
+export function reset(store) {
+  try { (store ?? globalThis.localStorage).removeItem(KEY); } catch { /* egal */ }
 }

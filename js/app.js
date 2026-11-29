@@ -167,14 +167,15 @@ async function wakeLock() {
 function startRun(plan) {
   beep(660, 60); // Audio im Klick freischalten (iOS)
   const steps = buildSteps(plan, state.settings);
-  run = { plan, steps, elapsed: 0, since: performance.now(), running: true, shown: -1, lastBeep: null };
+  run = { plan, steps, elapsed: 0, since: Date.now(), running: true, shown: -1, lastBeep: null };
   wakeLock();
   renderRunShell();
   run.timer = setInterval(tick, 200);
   tick();
 }
 
-const elapsedNow = () => run.elapsed + (run.running ? performance.now() - run.since : 0);
+// Wanduhr (Date.now) statt Leistungsuhr: läuft auch weiter, während das Handy schläft. max(0) schützt vor Uhrumstellung.
+const elapsedNow = () => run.elapsed + (run.running ? Math.max(0, Date.now() - run.since) : 0);
 
 function renderRunShell() {
   clear();
@@ -198,14 +199,14 @@ function renderRunShell() {
 
 function togglePause() {
   if (run.running) { run.elapsed = elapsedNow(); run.running = false; }
-  else { run.since = performance.now(); run.running = true; }
+  else { run.since = Date.now(); run.running = true; if (!run.lock || run.lock.released) wakeLock(); }
   app.querySelector('[data-pause]').textContent = T(run.running ? 'run.pause' : 'run.resume');
 }
 
 function skip() {
   const { stepIndex } = currentPhase(run.steps, elapsedNow());
   const target = run.steps.slice(0, stepIndex + 1).reduce((a, s) => a + s.seconds * 1000, 0);
-  run.elapsed = target; run.since = performance.now();
+  run.elapsed = target; run.since = Date.now();
   tick();
 }
 

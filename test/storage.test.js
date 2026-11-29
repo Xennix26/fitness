@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULTS, load, save, clamp } from '../js/storage.js';
+import { DEFAULTS, load, save, reset, clamp } from '../js/storage.js';
 
 const fakeStore = (init = {}) => {
   const m = { ...init };
@@ -43,4 +43,16 @@ test('clamp keeps values in range and on 5-second steps', () => {
   const c = clamp({ ...DEFAULTS(2), count: 12, rounds: 0, work: 7, rest: 99, roundRest: 200, level: 5 });
   assert.deepEqual([c.count, c.rounds, c.work, c.rest, c.roundRest, c.level], [8, 1, 15, 60, 180, 3]);
   assert.equal(clamp({ ...DEFAULTS(2), work: 62 }).work, 60);
+});
+
+test('blocked localStorage (getter throws) does not crash load, save or reset', () => {
+  const orig = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    assert.deepEqual(load(), { settings: null, trainedDays: [], completedSinceSuggestion: 0 });
+    assert.doesNotThrow(() => save({ settings: null, trainedDays: [], completedSinceSuggestion: 0 }));
+    assert.doesNotThrow(() => reset());
+  } finally {
+    if (orig) Object.defineProperty(globalThis, 'localStorage', orig); else delete globalThis.localStorage;
+  }
 });
