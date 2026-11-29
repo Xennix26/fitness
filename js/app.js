@@ -1,0 +1,295 @@
+import { EXERCISES } from './exercises.js';
+import { LANGS, t, pickLang } from './i18n.js';
+import { dailyPlan, dateKey } from './plan.js';
+import { buildSteps, currentPhase, totalSeconds } from './schedule.js';
+import { streak, isRestDay, progressionDue, applyProgression } from './progress.js';
+import { DEFAULTS, LIMITS, load, save, reset, clamp } from './storage.js';
+import { animate } from './figure.js';
+
+const app = document.getElementById('app');
+const BY_ID = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
+let state = load();
+let lang = state.settings?.lang ?? pickLang(navigator.language);
+let stops = [];
+let trainAnyway = false;
+let run = null;
+
+const T = (k, v) => t(lang, k, v);
+const variant = id => BY_ID[id].variants[state.settings.level];
+const minutes = sec => T('unit.min', { n: Math.max(1, Math.round(sec / 60)) });
+const persist = () => save(state);
+
+function clear() {
+  stops.forEach(s => s());
+  stops = [];
+  document.documentElement.lang = lang;
+  window.scrollTo(0, 0);
+}
+
+function figure(container, id) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', variant(id).name[lang]);
+  container.append(svg);
+  stops.push(animate(svg, variant(id)));
+}
+
+// ---------- Einstellungsfelder (Ersteinrichtung und Einstellungen) ----------
+const FIELDS = [['work', 'set.work', 's'], ['rest', 'set.rest', 's'], ['roundRest', 'set.roundRest', 's'], ['count', 'set.count', ''], ['rounds', 'set.rounds', '']];
+
+function stepperHtml(s) {
+  return FIELDS.map(([k, label, unit]) => `
+    <div class="stepper">
+      <span>${T(label)}</span>
+      <button type="button" class="round" data-k="${k}" data-d="-1" aria-label="−">−</button>
+      <output data-out="${k}">${s[k]}${unit ? ' ' + unit : ''}</output>
+      <button type="button" class="round" data-k="${k}" data-d="1" aria-label="+">+</button>
+    </div>`).join('') + `<p class="total" data-total></p>`;
+}
+
+function bindSteppers(root, s) {
+  const refresh = () => {
+    for (const [k, , unit] of FIELDS) root.querySelector(`[data-out="${k}"]`).textContent = `${s[k]}${unit ? ' ' + unit : ''}`;
+    const sec = totalSeconds(buildSteps(Array(s.count).fill('x'), s));
+    root.querySelector('[data-total]').textContent = T('set.total', { n: minutes(sec) });
+  };
+  root.querySelectorAll('.stepper button').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    Object.assign(s, clamp({ ...s, [k]: s[k] + Number(b.dataset.d) * LIMITS[k][2] }));
+    refresh();
+  }));
+  refresh();
+}
+
+const choiceHtml = (name, options, current) => options.map(([val, title, desc]) => `
+  <button type="button" class="choice ${val === current ? 'on' : ''}" data-${name}="${val}">
+    <b>${title}</b>${desc ? `<small>${desc}</small>` : ''}
+  </button>`).join('');
+
+const LANG_NAMES = { de: 'Deutsch', it: 'Italiano', en: 'English' };
+const goalOptions = () => ['fit', 'strength', 'endurance', 'gentle'].map(g => [g, T(`goal.${g}`), T(`goal.${g}.d`)]);
+const levelOptions = () => [1, 2, 3].map(l => [String(l), T(`level.${l}`), T(`level.${l}.d`)]);
+
+// ---------- Ersteinrichtung ----------
+function onboarding(step = 0, draft = { lang, goal: 'fit', level: 2 }) {
+  clear();
+  const next = d => onboarding(step + 1, d);
+  if (step === 0) {
+    app.innerHTML = `<section class="screen">
+      <h1>${T('app.name')}</h1><p>${T('onb.welcome')}</p>
+      <h2>${T('onb.lang')}</h2>
+      <div class="choices">${choiceHtml('lang', LANGS.map(l => [l, LANG_NAMES[l]]), draft.lang)}</div>
+      <button class="primary" data-next>${T('btn.next')}</button></section>`;
+    app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = draft.lang = b.dataset.lang; onboarding(0, draft); });
+    app.querySelector('[data-next]').onclick = () => next(draft);
+  } else if (step === 1) {
+    app.innerHTML = `<section class="screen"><h2>${T('onb.goal')}</h2>
+      <div class="choices">${choiceHtml('goal', goalOptions(), draft.goal)}</div>
+      <div class="row"><button class="ghost" data-back>${T('btn.back')}</button></div></section>`;
+    app.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => next({ ...draft, goal: b.dataset.goal }));
+    app.querySelector('[data-back]').onclick = () => onboarding(0, draft);
+  } else if (step === 2) {
+    app.innerHTML = `<section class="screen"><h2>${T('onb.level')}</h2>
+      <div class="choices">${choiceHtml('level', levelOptions(), String(draft.level))}</div>
+      <div class="row"><button class="ghost" data-back>${T('btn.back')}</button></div></section>`;
+    app.querySelectorAll('[data-level]').forEach(b => b.onclick = () => next({ ...draft, level: Number(b.dataset.level) }));
+    app.querySelector('[data-back]').onclick = () => onboarding(1, draft);
+  } else {
+    const s = { ...DEFAULTS(draft.level), ...draft };
+    app.innerHTML = `<section class="screen"><h2>${T('onb.setup')}</h2>${stepperHtml(s)}
+      <button class="primary" data-save>${T('btn.next')}</button>
+      <div class="row"><button class="ghost" data-back>${T('btn.back')}</button></div></section>`;
+    bindSteppers(app, s);
+    app.querySelector('[data-back]').onclick = () => onboarding(2, draft);
+    app.querySelector('[data-save]').onclick = () => { state.settings = clamp(s); persist(); home(); };
+  }
+}
+
+// ---------- Startbildschirm ----------
+function home() {
+  clear();
+  const s = state.settings, today = dateKey();
+  const plan = dailyPlan(today, s);
+  const sec = totalSeconds(buildSteps(plan, s));
+  const n = streak(state.trainedDays, today);
+  const done = state.trainedDays.includes(today);
+  const rest = !trainAnyway && isRestDay(state.trainedDays, today);
+  const prog = progressionDue(state.completedSinceSuggestion);
+
+  app.innerHTML = `<section class="screen">
+    <header class="top"><h1>${T('app.name')}</h1>
+      <button class="icon" data-settings aria-label="${T('settings.title')}">⚙</button></header>
+    ${n > 0 ? `<p class="streak">🔥 ${T('home.streak', { n })}</p>` : ''}
+    ${prog ? `<div class="card prog"><h2>${T('prog.title')}</h2><p>${T('prog.text')}</p>
+      <button class="secondary" data-prog="time">${T('prog.time')}</button>
+      ${s.level < 3 ? `<button class="secondary" data-prog="level">${T('prog.level')}</button>` : ''}
+      <button class="ghost" data-prog="no">${T('prog.no')}</button></div>` : ''}
+    ${rest ? `<div class="card rest"><h2>${T('home.rest')}</h2><p>${T('home.restText')}</p>
+      <button class="ghost" data-anyway>${T('home.trainAnyway')}</button></div>` : `
+      ${done ? `<p class="done-today">✓ ${T('home.doneToday')}</p>` : ''}
+      <h2>${T('home.today')}</h2>
+      <p class="meta">${minutes(sec)} · ${T('set.rounds')}: ${s.rounds} · ${s.work}/${s.rest} s</p>
+      <ol class="plan">${plan.map(id => `<li data-fig="${id}"><div class="mini"></div><div><b>${variant(id).name[lang]}</b>
+        <small>${T(`group.${BY_ID[id].group}`)}</small></div></li>`).join('')}</ol>
+      <button class="primary big" data-start>${T('btn.start')}</button>`}
+  </section>`;
+
+  app.querySelectorAll('[data-fig]').forEach(li => figure(li.querySelector('.mini'), li.dataset.fig));
+  app.querySelector('[data-settings]').onclick = settings;
+  app.querySelector('[data-start]')?.addEventListener('click', () => startRun(plan));
+  app.querySelector('[data-anyway]')?.addEventListener('click', () => { trainAnyway = true; home(); });
+  app.querySelectorAll('[data-prog]').forEach(b => b.onclick = () => {
+    if (b.dataset.prog !== 'no') state.settings = clamp(applyProgression(s, b.dataset.prog));
+    state.completedSinceSuggestion = 0;
+    persist(); home();
+  });
+}
+
+// ---------- Training ----------
+let audio = null;
+function beep(freq = 880, ms = 120) {
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.25, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + ms / 1000);
+    o.connect(g).connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + ms / 1000);
+  } catch { /* kein Ton möglich */ }
+}
+
+async function wakeLock() {
+  try { run.lock = await navigator.wakeLock?.request('screen'); } catch { /* nicht unterstützt */ }
+}
+
+function startRun(plan) {
+  beep(660, 60); // Audio im Klick freischalten (iOS)
+  const steps = buildSteps(plan, state.settings);
+  run = { plan, steps, elapsed: 0, since: performance.now(), running: true, shown: -1, lastBeep: null };
+  wakeLock();
+  renderRunShell();
+  run.timer = setInterval(tick, 200);
+  tick();
+}
+
+const elapsedNow = () => run.elapsed + (run.running ? performance.now() - run.since : 0);
+
+function renderRunShell() {
+  clear();
+  app.innerHTML = `<section class="screen run">
+    <p class="progress" data-progress></p>
+    <p class="phase" data-phase></p>
+    <div class="fig-big" data-big></div>
+    <h2 data-name></h2>
+    <div class="count" data-count aria-live="off"></div>
+    <details data-howto><summary>${T('run.howto')}</summary><p data-howto-text></p></details>
+    <div class="row controls">
+      <button class="secondary" data-pause>${T('run.pause')}</button>
+      <button class="secondary" data-skip>${T('run.skip')}</button>
+    </div>
+    <button class="ghost" data-stop>${T('run.stop')}</button>
+  </section>`;
+  app.querySelector('[data-pause]').onclick = togglePause;
+  app.querySelector('[data-skip]').onclick = skip;
+  app.querySelector('[data-stop]').onclick = () => { if (confirm(T('run.stopConfirm'))) endRun(false); };
+}
+
+function togglePause() {
+  if (run.running) { run.elapsed = elapsedNow(); run.running = false; }
+  else { run.since = performance.now(); run.running = true; }
+  app.querySelector('[data-pause]').textContent = T(run.running ? 'run.pause' : 'run.resume');
+}
+
+function skip() {
+  const { stepIndex } = currentPhase(run.steps, elapsedNow());
+  const target = run.steps.slice(0, stepIndex + 1).reduce((a, s) => a + s.seconds * 1000, 0);
+  run.elapsed = target; run.since = performance.now();
+  tick();
+}
+
+function tick() {
+  if (!run) return;
+  const ph = currentPhase(run.steps, elapsedNow());
+  if (ph.done) { beep(1046, 400); return endRun(true); }
+  const step = run.steps[ph.stepIndex], secLeft = Math.ceil(ph.remainingMs / 1000);
+  if (ph.stepIndex !== run.shown) {
+    if (run.shown >= 0) beep(step.type === 'work' ? 1046 : 523, 250);
+    run.shown = ph.stepIndex;
+    showStep(step);
+  }
+  app.querySelector('[data-count]').textContent = secLeft;
+  if (secLeft <= 3 && run.running && run.lastBeep !== `${ph.stepIndex}-${secLeft}`) {
+    run.lastBeep = `${ph.stepIndex}-${secLeft}`;
+    beep(880, 100);
+  }
+}
+
+function showStep(step) {
+  stops.forEach(s => s()); stops = [];
+  const s = state.settings, v = variant(step.id), isWork = step.type === 'work';
+  app.querySelector('.run').classList.toggle('resting', !isWork);
+  app.querySelector('[data-progress]').textContent = `${T('run.round', { r: step.round, R: s.rounds })} · ${T('run.ex', { i: step.index + 1, n: run.plan.length })}`;
+  app.querySelector('[data-phase]').textContent = isWork ? '' : `${T(step.type === 'rest' ? 'run.rest' : 'run.roundRest')} · ${T('run.next')}:`;
+  app.querySelector('[data-name]').textContent = v.name[lang];
+  app.querySelector('[data-howto-text]').textContent = v.howto[lang];
+  const big = app.querySelector('[data-big]');
+  big.replaceChildren();
+  figure(big, step.id);
+}
+
+function endRun(completed) {
+  clearInterval(run.timer);
+  try { run.lock?.release(); } catch { /* egal */ }
+  run = null;
+  if (!completed) return home();
+  const today = dateKey(); // Abschlusszeitpunkt zählt
+  if (!state.trainedDays.includes(today)) state.trainedDays.push(today);
+  state.completedSinceSuggestion += 1;
+  persist();
+  clear();
+  app.innerHTML = `<section class="screen done">
+    <h1>${T('done.title')}</h1><p>${T('done.text')}</p>
+    <p class="streak">🔥 ${T('home.streak', { n: streak(state.trainedDays, today) })}</p>
+    <button class="primary" data-home>OK</button></section>`;
+  app.querySelector('[data-home]').onclick = () => { trainAnyway = false; home(); };
+}
+
+// ---------- Einstellungen ----------
+function settings() {
+  clear();
+  const s = { ...state.settings };
+  const render = () => {
+    clear();
+    app.innerHTML = `<section class="screen">
+      <header class="top"><h1>${T('settings.title')}</h1></header>
+      <h2>${T('onb.lang')}</h2><div class="choices inline">${choiceHtml('lang', LANGS.map(l => [l, LANG_NAMES[l]]), s.lang)}</div>
+      <h2>${T('onb.goal')}</h2><div class="choices">${choiceHtml('goal', goalOptions(), s.goal)}</div>
+      <h2>${T('onb.level')}</h2><div class="choices">${choiceHtml('level', levelOptions(), String(s.level))}</div>
+      <h2>${T('onb.setup')}</h2>${stepperHtml(s)}
+      <button class="primary" data-save>${T('btn.save')}</button>
+      <div class="row"><button class="ghost" data-cancel>${T('btn.cancel')}</button></div>
+      <button class="danger" data-reset>${T('settings.reset')}</button>
+    </section>`;
+    bindSteppers(app, s);
+    app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = s.lang = b.dataset.lang; render(); });
+    app.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { s.goal = b.dataset.goal; render(); });
+    app.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { s.level = Number(b.dataset.level); render(); });
+    app.querySelector('[data-save]').onclick = () => { state.settings = clamp(s); persist(); home(); };
+    app.querySelector('[data-cancel]').onclick = () => { lang = state.settings.lang; home(); };
+    app.querySelector('[data-reset]').onclick = () => {
+      if (!confirm(T('settings.resetConfirm'))) return;
+      reset(); state = load(); lang = pickLang(navigator.language); onboarding();
+    };
+  };
+  render();
+}
+
+// "Heute" neu berechnen, wenn die App wieder sichtbar wird (z.B. am nächsten Morgen)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (run) { if (run.running) wakeLock(); tick(); }
+  else if (state.settings && app.querySelector('[data-start], [data-anyway]')) home();
+});
+
+if (state.settings) home(); else onboarding();
