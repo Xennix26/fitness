@@ -15,6 +15,7 @@ let trainAnyway = false;
 let run = null;
 
 const T = (k, v) => t(lang, k, v);
+const streakText = n => T(n === 1 ? 'home.streak1' : 'home.streak', { n });
 const variant = id => BY_ID[id].variants[state.settings.level];
 const minutes = sec => T('unit.min', { n: Math.max(1, Math.round(sec / 60)) });
 const persist = () => save(state);
@@ -119,7 +120,7 @@ function home() {
   app.innerHTML = `<section class="screen">
     <header class="top"><h1>${T('app.name')}</h1>
       <button class="icon" data-settings aria-label="${T('settings.title')}">⚙</button></header>
-    ${n > 0 ? `<p class="streak">🔥 ${T('home.streak', { n })}</p>` : ''}
+    ${n > 0 ? `<p class="streak">🔥 ${streakText(n)}</p>` : ''}
     ${prog ? `<div class="card prog"><h2>${T('prog.title')}</h2><p>${T('prog.text')}</p>
       <button class="secondary" data-prog="time">${T('prog.time')}</button>
       ${s.level < 3 ? `<button class="secondary" data-prog="level">${T('prog.level')}</button>` : ''}
@@ -250,7 +251,7 @@ function endRun(completed) {
   clear();
   app.innerHTML = `<section class="screen done">
     <h1>${T('done.title')}</h1><p>${T('done.text')}</p>
-    <p class="streak">🔥 ${T('home.streak', { n: streak(state.trainedDays, today) })}</p>
+    <p class="streak">🔥 ${streakText(streak(state.trainedDays, today))}</p>
     <button class="primary" data-home>OK</button></section>`;
   app.querySelector('[data-home]').onclick = () => { trainAnyway = false; home(); };
 }

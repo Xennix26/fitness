@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolvePose, lerpPose, joints, SEG } from '../js/figure.js';
+import { resolvePose, lerpPose, joints, SEG, poseAt } from '../js/figure.js';
 import { EXERCISES } from '../js/exercises.js';
 
 const near = (a, b, eps = 0.5) => Math.abs(a - b) < eps;
@@ -49,4 +49,13 @@ test('every exercise pose resolves to finite numbers and stays inside the pictur
     }
     assert.ok(j.head[1] - SEG.headR >= 0, `${e.id}/${lvl} head`);
   }
+});
+
+test('poseAt stays in range, also for a first frame slightly before the start', () => {
+  for (const ms of [-16, 0, 300, 999, 1000, 1500, 2999, 3000, 12345]) {
+    const { i, f } = poseAt(ms, 1000, 3);
+    assert.ok(i >= 0 && i <= 2 && f >= 0 && f <= 1, `ms ${ms}: i ${i}, f ${f}`);
+  }
+  assert.deepEqual(poseAt(-16, 1000, 3), { i: 0, f: 0 });
+  assert.deepEqual(poseAt(1500, 1000, 3), { i: 1, f: 0.5 });
 });

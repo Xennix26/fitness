@@ -97,17 +97,24 @@ export function createFigure(svg, props) {
   };
 }
 
-// Spielt die Posen hin und zurück ab (0→1→…→n→…→1→0). Gibt eine Stopp-Funktion zurück.
+// Pose i und Anteil f zur Zeit ms, hin und zurück (0→1→…→n→…→1→0).
+// Der erste requestAnimationFrame-Zeitstempel kann knapp vor performance.now() liegen, daher max(0).
+export function poseAt(ms, tempo, count) {
+  const n = count - 1, cycle = (Math.max(0, ms) / tempo) % (2 * n);
+  const pos = cycle <= n ? cycle : 2 * n - cycle;
+  const i = Math.min(n - 1, Math.floor(pos));
+  return { i, f: pos - i };
+}
+
+// Spielt die Posen hin und zurück ab. Gibt eine Stopp-Funktion zurück.
 export function animate(svg, variant) {
   const draw = createFigure(svg, variant.props);
-  const poses = variant.poses.map(resolvePose), n = poses.length - 1, tempo = variant.tempo;
+  const poses = variant.poses.map(resolvePose);
   const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let raf, t0 = performance.now();
   const frame = now => {
-    const cycle = ((now - t0) / tempo) % (2 * n);
-    const pos = cycle <= n ? cycle : 2 * n - cycle;
-    const i = Math.min(n - 1, Math.floor(pos)), f = pos - i;
-    draw(still ? poses[Math.round(pos)] : lerpPose(poses[i], poses[i + 1], (1 - Math.cos(Math.PI * f)) / 2));
+    const { i, f } = poseAt(now - t0, variant.tempo, poses.length);
+    draw(still ? poses[Math.round(i + f)] : lerpPose(poses[i], poses[i + 1], (1 - Math.cos(Math.PI * f)) / 2));
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
