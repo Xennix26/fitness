@@ -5,6 +5,6 @@ Tägliches Intervalltraining mit Körpergewicht (Military Calisthenics). Web-App
 - Tests: `node --test`
 - Lokal ansehen: `python -m http.server 8765` im Ordner, dann http://localhost:8765
 - Figuren prüfen: http://localhost:8765/figuren.html
-- Veröffentlichung: GitHub Pages, Branch `main`, Ordner `/`. Bei jeder Veröffentlichung `CACHE` in `sw.js` hochzählen.
+- Online: https://fitness-5ga.pages.dev (Cloudflare Pages, baut automatisch bei jedem Push auf `main`). Bei jeder neuen Version `CACHE` in `sw.js` hochzählen, sonst bekommen installierte Handys sie nicht.
 
-Übungsbilder: eigene Strichfiguren (js/figure.js, js/exercises.js).
+Übungsbilder: eigene Piktogramm-Figuren (js/figure.js, js/exercises.js).
