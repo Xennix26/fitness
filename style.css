@@ -1,1 +1,26 @@
-body { margin: 0; font-family: system-ui, sans-serif; }
+:root {
+  --bg: #f5f3ee; --card: #ffffff; --text: #1d2430; --muted: #66707e;
+  --accent: #e2542f; --accent-text: #ffffff; --rest: #2f7d6d; --line: #e3dfd6;
+  --fig: #1d2430; --fig-far: #9aa3af; --ground: #cfc9bd; --prop: #d9d3c7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c; --card: #1e232b; --text: #eef0f3; --muted: #9aa3af;
+    --accent: #ff6a43; --accent-text: #14171c; --rest: #4fb39d; --line: #2c333d;
+    --fig: #eef0f3; --fig-far: #6b7480; --ground: #3a414c; --prop: #2c333d;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button { font: inherit; }
+
+/* Figur */
+.fig polyline { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.fig .fig-near { stroke: var(--fig); }
+.fig .fig-far { stroke: var(--fig-far); }
+.fig .fig-head { fill: var(--fig); }
+.fig-ground { stroke: var(--ground); stroke-width: 3; stroke-linecap: round; }
+.fig-prop { fill: var(--prop); }
+.fig-prop-line { fill: none; stroke: var(--prop); stroke-width: 6; stroke-linejoin: round; }

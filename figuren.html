@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figuren prüfen</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .row { margin-bottom: 14px; }
+  .row h2 { font-size: 14px; margin: 0 0 4px; }
+  .cell { background: var(--card); border-radius: 8px; padding: 4px; font-size: 11px; text-align: center; }
+  svg { width: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="list"></div>
+<script type="module">
+  import { EXERCISES } from './js/exercises.js';
+  import { animate } from './js/figure.js';
+  const list = document.getElementById('list');
+  const only = new URLSearchParams(location.search).get('g');
+  for (const e of EXERCISES.filter(e => !only || e.group === only)) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<h2>${e.id} · ${e.group}</h2><div class="grid"></div>`;
+    for (const lvl of [1, 2, 3]) {
+      const c = document.createElement('div');
+      c.className = 'cell';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      c.append(svg, `${lvl}: ${e.variants[lvl].name.de}`);
+      row.lastChild.append(c);
+      animate(svg, e.variants[lvl]);
+    }
+    list.append(row);
+  }
+</script>
+</body>
+</html>
