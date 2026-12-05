@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EXERCISES } from '../js/exercises.js';
 import { LANGS, STRINGS, t, pickLang } from '../js/i18n.js';
 
-const GROUPS = ['upper', 'legs', 'core', 'full'];
+const GROUPS = ['legs', 'glutes', 'core', 'back', 'arms', 'cardio'];
 const GOALS = ['fit', 'strength', 'endurance', 'gentle'];
 
 test('exercise ids are unique', () => {

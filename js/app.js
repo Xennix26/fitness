@@ -1,6 +1,6 @@
 import { EXERCISES } from './exercises.js';
 import { LANGS, t, pickLang } from './i18n.js';
-import { dailyPlan, dateKey } from './plan.js';
+import { dailyPlan, dateKey, SPLIT } from './plan.js';
 import { buildSteps, currentPhase, totalSeconds } from './schedule.js';
 import { streak, isRestDay, progressionDue, applyProgression } from './progress.js';
 import { DEFAULTS, LIMITS, load, save, reset, clamp } from './storage.js';
@@ -19,6 +19,15 @@ const streakText = n => T(n === 1 ? 'home.streak1' : 'home.streak', { n });
 const variant = id => BY_ID[id].variants[state.settings.level];
 const minutes = sec => T('unit.min', { n: Math.max(1, Math.round(sec / 60)) });
 const persist = () => save(state);
+const sessionOf = today => state.trainedDays.filter(d => d < today).length; // Trainings vor heute bestimmen den Wechsel
+const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
+const oneOf = (prefix, n) => T(`${prefix}.${1 + Math.floor(Math.random() * n)}`);
+
+function markTrained() {
+  const today = dateKey();
+  if (!state.trainedDays.includes(today)) state.trainedDays.push(today);
+  persist();
+}
 
 function clear() {
   stops.forEach(s => s());
@@ -110,7 +119,8 @@ function onboarding(step = 0, draft = { lang, goal: 'fit', level: 2 }) {
 function home() {
   clear();
   const s = state.settings, today = dateKey();
-  const plan = dailyPlan(today, s);
+  const session = sessionOf(today);
+  const plan = dailyPlan(session, s);
   const sec = totalSeconds(buildSteps(plan, s));
   const n = streak(state.trainedDays, today);
   const done = state.trainedDays.includes(today);
@@ -129,6 +139,7 @@ function home() {
       <button class="ghost" data-anyway>${T('home.trainAnyway')}</button></div>` : `
       ${done ? `<p class="done-today">✓ ${T('home.doneToday')}</p>` : ''}
       <h2>${T('home.today')}</h2>
+      <p class="areas">${SPLIT[session % SPLIT.length].map(g => T(`group.${g}`)).join(' + ')}</p>
       <p class="meta">${minutes(sec)} · ${T('set.rounds')}: ${s.rounds} · ${s.work}/${s.rest} s</p>
       <ol class="plan">${plan.map(id => `<li data-fig="${id}"><div class="mini"></div><div><b>${variant(id).name[lang]}</b>
         <small>${T(`group.${BY_ID[id].group}`)}</small></div></li>`).join('')}</ol>
@@ -182,6 +193,7 @@ function renderRunShell() {
   app.innerHTML = `<section class="screen run">
     <p class="progress" data-progress></p>
     <p class="phase" data-phase></p>
+    <p class="cheer" data-cheer></p>
     <div class="fig-big" data-big></div>
     <h2 data-name></h2>
     <div class="count" data-count aria-live="off"></div>
@@ -234,6 +246,9 @@ function showStep(step) {
   app.querySelector('[data-progress]').textContent = `${T('run.round', { r: step.round, R: s.rounds })} · ${T('run.ex', { i: step.index + 1, n: run.plan.length })}`;
   app.querySelector('[data-phase]').textContent = isWork ? '' : `${T(step.type === 'rest' ? 'run.rest' : 'run.roundRest')} · ${T('run.next')}:`;
   app.querySelector('[data-name]').textContent = v.name[lang];
+  app.querySelector('[data-cheer]').textContent = step.type === 'roundRest' ? oneOf('cheer', 8) : '';
+  // Ab der letzten Übung zählt der Tag schon, falls das Handy die App vor dem Ende schliesst.
+  if (step === run.steps.at(-1)) markTrained();
   app.querySelector('[data-howto-text]').textContent = v.howto[lang];
   const big = app.querySelector('[data-big]');
   big.replaceChildren();
@@ -246,13 +261,15 @@ function endRun(completed) {
   run = null;
   if (!completed) return home();
   const today = dateKey(); // Abschlusszeitpunkt zählt
-  if (!state.trainedDays.includes(today)) state.trainedDays.push(today);
   state.completedSinceSuggestion += 1;
-  persist();
+  markTrained();
   clear();
+  const n = streak(state.trainedDays, today);
   app.innerHTML = `<section class="screen done">
-    <h1>${T('done.title')}</h1><p>${T('done.text')}</p>
-    <p class="streak">🔥 ${streakText(streak(state.trainedDays, today))}</p>
+    <h1>${T('done.title')}</h1>
+    <p>${MILESTONES.includes(n) ? T('done.milestone', { n }) : oneOf('done.text', 6)}</p>
+    <p class="streak">🔥 ${streakText(n)}</p>
+    <p class="meta">${T('done.count', { n: state.trainedDays.length })}</p>
     <button class="primary" data-home>OK</button></section>`;
   app.querySelector('[data-home]').onclick = () => { trainAnyway = false; home(); };
 }
@@ -294,4 +311,5 @@ document.addEventListener('visibilitychange', () => {
   else if (state.settings && app.querySelector('[data-start], [data-anyway]')) home();
 });
 
+try { navigator.storage?.persist?.()?.catch(() => {}); } catch { /* Browser bittet nicht um dauerhaften Speicher */ }
 if (state.settings) home(); else onboarding();

@@ -13,3 +13,7 @@ test('training timer uses the wall clock (performance.now stops while the phone 
 test('resuming after pause asks for the wake lock again', () => {
   assert.match(fn('togglePause'), /wakeLock\(\)/);
 });
+
+test('a workout counts once its last exercise has started', () => {
+  assert.match(fn('showStep'), /run\.steps\.at\(-1\)\) markTrained\(\)/);
+});

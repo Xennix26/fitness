@@ -1,6 +1,7 @@
 import { EXERCISES } from './exercises.js';
 
-const ORDER = ['upper', 'legs', 'core', 'full'];
+// 3er-Wechsel: jedes Training übt zwei Bereiche, nach drei Trainings beginnt es von vorn.
+export const SPLIT = [['legs', 'core'], ['glutes', 'back'], ['arms', 'cardio']];
 
 export function dateKey(d = new Date()) {
   const p = n => String(n).padStart(2, '0');
@@ -23,21 +24,26 @@ function seeded(str) {
   };
 }
 
-function pick(key, { goal, level, count }, exercises, avoid) {
-  const rnd = seeded(`${key}|${goal}|${level}|${count}`);
-  const chosen = [];
-  for (let i = 0; i < Math.min(count, exercises.length); i++) {
-    const free = exercises.filter(e => !chosen.includes(e.id));
-    const inGroup = free.filter(e => e.group === ORDER[i % 4]);
-    const pool = inGroup.length ? inGroup : free;
-    const w = pool.map(e => (e.goals.includes(goal) ? 4 : 1) / (avoid.includes(e.id) ? 2 : 1));
-    let r = rnd() * w.reduce((a, b) => a + b, 0), j = 0;
-    while (r >= w[j] && j < pool.length - 1) r -= w[j++];
-    chosen.push(pool[j].id);
-  }
-  return chosen;
+function shuffled(list, rnd) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
 
-export function dailyPlan(key, settings, exercises = EXERCISES) {
-  return pick(key, settings, exercises, pick(addDays(key, -1), settings, exercises, []));
+// session = Anzahl Trainingstage vor heute. Jeder Bereich hat eine feste Reihenfolge, die reihum abgearbeitet wird:
+// eine Übung kommt erst wieder, wenn alle anderen ihres Bereichs dran waren.
+export function dailyPlan(session, { goal, level, count }, exercises = EXERCISES) {
+  const areas = SPLIT[session % SPLIT.length], visit = Math.floor(session / SPLIT.length);
+  const lists = areas.map((area, a) => {
+    const need = Math.ceil((count - a) / 2);
+    const pool = exercises.filter(e => e.group === area);
+    const rnd = seeded(`${area}|${goal}|${level}`);
+    const fit = shuffled(pool.filter(e => e.goals.includes(goal)), rnd);
+    const list = (fit.length >= need ? fit : [...fit, ...shuffled(pool.filter(e => !fit.includes(e)), rnd)]).map(e => e.id);
+    const n = Math.min(need, list.length);
+    return Array.from({ length: n }, (_, i) => list[(visit * n + i) % list.length]);
+  });
+  const out = []; // abwechselnd Bereich 1, Bereich 2
+  for (let i = 0; i < Math.max(...lists.map(l => l.length)); i++) for (const l of lists) if (l[i]) out.push(l[i]);
+  return out;
 }

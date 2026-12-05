@@ -20,11 +20,13 @@ const FOREARM = { x: 91.4, y: 165, torso: 102.7, armL: [0, 90], legL: { to: [25,
 // Rückenlage (Kopf rechts) und Bauchlage
 const BACK = { x: 85, y: 172, torso: 90, head: 110, armL: [270, 270] };
 const BELLY = { x: 80, y: 172, torso: 90, head: 100, armL: [90, 90], legL: [270, 270] };
+// Vierfüsslerstand: Hände unter den Schultern, Knie unter der Hüfte
+const ALL4 = { x: 70, y: 146, torso: 110, head: 100, armL: [0, 0], legL: [0, 270] };
 
 export const EXERCISES = [
   // ---------- Oberkörper ----------
   {
-    id: 'pushup', group: 'upper', goals: ['fit', 'strength'],
+    id: 'pushup', group: 'arms', goals: ['fit', 'strength'],
     variants: {
       1: v(L('Wandliegestütz', 'Piegamenti al muro', 'Wall push-up'),
         L('Hände schulterbreit an die Wand, Körper gerade. Brust zur Wand senken und wieder wegdrücken.',
@@ -45,7 +47,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'dips', group: 'upper', goals: ['fit', 'strength'],
+    id: 'dips', group: 'arms', goals: ['fit', 'strength'],
     variants: {
       1: v(L('Stuhl-Dips, Knie gebeugt', 'Dip alla sedia, ginocchia piegate', 'Chair dips, knees bent'),
         L('Hände hinter dir auf die Stuhlkante, Füsse nah. Gesäss etwas absenken, Ellbogen nach hinten, wieder hochdrücken.',
@@ -68,7 +70,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'pike', group: 'upper', goals: ['fit', 'strength'],
+    id: 'pike', group: 'arms', goals: ['fit', 'strength'],
     variants: {
       1: v(L('Schulterdrücken ohne Gewicht', 'Spinta sopra la testa a corpo libero', 'Overhead press, no weight'),
         L('Hände auf Schulterhöhe, Fäuste machen. Arme kräftig nach oben strecken, als ob du etwas Schweres hebst.',
@@ -90,7 +92,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'shouldertap', group: 'upper', goals: ['fit', 'strength', 'endurance'],
+    id: 'shouldertap', group: 'arms', goals: ['fit', 'strength', 'endurance'],
     variants: {
       1: v(L('Schulter-Tippen auf den Knien', 'Tocco spalle sulle ginocchia', 'Knee shoulder taps'),
         L('Hoher Stütz auf den Knien. Abwechselnd mit einer Hand die andere Schulter berühren, Hüfte ruhig halten.',
@@ -110,7 +112,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'superman', group: 'upper', goals: ['fit', 'strength', 'gentle'],
+    id: 'superman', group: 'back', goals: ['fit', 'strength', 'gentle'],
     variants: {
       1: v(L('Superman, Arme im Wechsel', 'Superman, braccia alternate', 'Superman, alternating arms'),
         L('Auf dem Bauch liegen, Arme nach vorn gestreckt. Abwechselnd einen Arm anheben, Blick zum Boden.',
@@ -131,7 +133,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'armcircles', group: 'upper', goals: ['fit', 'gentle'],
+    id: 'armcircles', group: 'arms', goals: ['fit', 'gentle'],
     variants: {
       1: v(L('Kleines Arm-Kreisen', 'Piccoli cerchi con le braccia', 'Small arm circles'),
         L('Arme seitlich auf Schulterhöhe strecken und kleine Kreise machen. Nach der Hälfte die Richtung wechseln.',
@@ -198,7 +200,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'bridge', group: 'legs', goals: ['fit', 'gentle', 'strength'],
+    id: 'bridge', group: 'glutes', goals: ['fit', 'gentle', 'strength'],
     variants: {
       1: v(L('Beckenheben', 'Ponte glutei', 'Glute bridge'),
         L('Auf dem Rücken, Knie gebeugt, Füsse flach. Becken anheben, bis Knie, Hüfte und Schultern eine Linie bilden.',
@@ -264,7 +266,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'jumpsquat', group: 'legs', goals: ['fit', 'endurance'],
+    id: 'jumpsquat', group: 'glutes', goals: ['fit', 'endurance'],
     variants: {
       1: v(L('Kniebeuge mit Zehenstand', 'Squat con punte dei piedi', 'Squat to calf raise'),
         L('Kniebeuge machen, beim Hochkommen auf die Zehenspitzen und Arme nach oben strecken. Ohne Sprung.',
@@ -413,7 +415,7 @@ export const EXERCISES = [
   },
   // ---------- Ganzkörper ----------
   {
-    id: 'jumpingjack', group: 'full', goals: ['fit', 'endurance', 'gentle'],
+    id: 'jumpingjack', group: 'cardio', goals: ['fit', 'endurance', 'gentle'],
     variants: {
       1: v(L('Seitschritt mit Armen', 'Passo laterale con braccia', 'Step jack'),
         L('Abwechselnd einen Fuss zur Seite setzen und dabei die Arme über den Kopf heben. Ohne zu springen.',
@@ -434,7 +436,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'climber', group: 'full', goals: ['fit', 'endurance'],
+    id: 'climber', group: 'cardio', goals: ['fit', 'endurance'],
     variants: {
       1: v(L('Bergsteiger am Stuhl', 'Mountain climber alla sedia', 'Incline mountain climber'),
         L('Hände auf die Sitzfläche eines Stuhls, Körper schräg. Abwechselnd ein Knie Richtung Brust ziehen.',
@@ -455,7 +457,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'burpee', group: 'full', goals: ['fit', 'endurance', 'strength'],
+    id: 'burpee', group: 'cardio', goals: ['fit', 'endurance', 'strength'],
     variants: {
       1: v(L('Burpee ohne Sprung', 'Burpee senza salto', 'Step-back burpee'),
         L('Hände zum Boden, Beine nacheinander nach hinten in den Stütz setzen, wieder vorziehen und aufstehen.',
@@ -475,7 +477,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'inchworm', group: 'full', goals: ['fit', 'strength', 'gentle'],
+    id: 'inchworm', group: 'back', goals: ['fit', 'strength', 'gentle'],
     variants: {
       1: v(L('Halbe Raupe', 'Mezzo bruco', 'Half inchworm'),
         L('Aus dem Stand mit leicht gebeugten Knien die Hände zum Boden, ein Stück nach vorn laufen und zurück.',
@@ -502,7 +504,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'skater', group: 'full', goals: ['fit', 'endurance'],
+    id: 'skater', group: 'cardio', goals: ['fit', 'endurance'],
     variants: {
       1: v(L('Seitlicher Ausfallschritt', 'Affondo laterale', 'Side lunge'),
         L('Grossen Schritt zur Seite, in dieses Knie gehen, das andere Bein bleibt gestreckt. Zurück und Seite wechseln.',
@@ -524,7 +526,7 @@ export const EXERCISES = [
     },
   },
   {
-    id: 'highknees', group: 'full', goals: ['fit', 'endurance', 'gentle'],
+    id: 'highknees', group: 'cardio', goals: ['fit', 'endurance', 'gentle'],
     variants: {
       1: v(L('Marschieren an Ort', 'Marcia sul posto', 'Marching in place'),
         L('An Ort marschieren und die Knie bis auf Hüfthöhe heben. Arme gegengleich mitschwingen.',
@@ -541,6 +543,93 @@ export const EXERCISES = [
           'Corri sul posto il più veloce possibile, ginocchia alte, braccia attive.',
           'Run in place as fast as you can, knees high, pump your arms.'),
         [{ ...STAND, y: 106, armL: [-35, 30], armR: [50, 160], legR: [105, 0] }, { ...STAND, y: 106, armL: [50, 160], armR: [-35, 30], legL: [105, 0], legR: [0, 0] }], 260, true),
+    },
+  },
+  {
+    id: 'donkeykick', group: 'glutes', goals: ['fit', 'gentle', 'strength'],
+    variants: {
+      1: v(L('Eselstritt klein', 'Calcio dell’asino piccolo', 'Small donkey kicks'),
+        L('Im Vierfüsslerstand, Rücken gerade. Ein Knie leicht nach hinten oben heben und senken. Nach der Hälfte wechseln.',
+          'In quadrupedia, schiena dritta. Alza un ginocchio un po’ indietro e in alto e abbassalo. A metà cambia.',
+          'On all fours, back straight. Lift one knee a little back and up, then lower. Switch halfway.'),
+        [{ ...ALL4 }, { ...ALL4, legR: [285, 195] }], 1100),
+      2: v(L('Eselstritt', 'Calcio dell’asino', 'Donkey kicks'),
+        L('Im Vierfüsslerstand ein Bein angewinkelt hochdrücken, bis der Oberschenkel waagrecht ist. Gesäss anspannen.',
+          'In quadrupedia spingi in alto una gamba piegata finché la coscia è orizzontale. Stringi i glutei.',
+          'On all fours, press one bent leg up until the thigh is level. Squeeze your glutes.'),
+        [{ ...ALL4 }, { ...ALL4, legR: [272, 180] }], 1100),
+      3: v(L('Eselstritt gestreckt', 'Calcio dell’asino a gamba tesa', 'Straight-leg donkey kicks'),
+        L('Im Vierfüsslerstand ein Bein gestreckt nach hinten oben heben, ohne ins Hohlkreuz zu fallen.',
+          'In quadrupedia alza una gamba tesa indietro e in alto, senza inarcare la schiena.',
+          'On all fours, lift one straight leg back and up without arching your lower back.'),
+        [{ ...ALL4 }, { ...ALL4, legR: [255, 255] }], 1100),
+    },
+  },
+  // ---------- Wand-Pilates ----------
+  {
+    id: 'wallbridge', group: 'glutes', goals: ['fit', 'gentle', 'strength'],
+    variants: {
+      1: v(L('Beckenheben an der Wand', 'Ponte glutei al muro', 'Wall glute bridge'),
+        L('Auf dem Rücken, Füsse tief an der Wand, Knie gebeugt. Becken langsam anheben und wieder ablegen.',
+          'Sdraiati sulla schiena, piedi in basso sul muro, ginocchia piegate. Alza piano il bacino e riappoggialo.',
+          'Lie on your back, feet low on the wall, knees bent. Slowly lift your hips and lower them again.'),
+        [{ ...BACK, x: 62, legL: { to: [21, 150], bend: UP } },
+         { x: 70, y: 142, torso: 53, head: 100, armL: { to: [96, 178], bend: UP }, legL: { to: [21, 150], bend: UP } }], 1400, false, wall(13)),
+      2: v(L('Beckenheben an der Wand mit Halten', 'Ponte glutei al muro con tenuta', 'Wall glute bridge with hold'),
+        L('Füsse höher an der Wand. Becken hoch, 2 Sekunden halten, Gesäss fest anspannen, Wirbel für Wirbel ablegen.',
+          'Piedi più in alto sul muro. Alza il bacino, tieni 2 secondi stringendo i glutei, scendi vertebra per vertebra.',
+          'Feet higher on the wall. Lift your hips, hold 2 seconds squeezing your glutes, roll down one vertebra at a time.'),
+        [{ ...BACK, x: 62, legL: { to: [21, 132], bend: UP } },
+         { x: 70, y: 142, torso: 53, head: 100, armL: { to: [96, 178], bend: UP }, legL: { to: [21, 132], bend: UP } }], 2000, false, wall(13)),
+      3: v(L('Beckenheben an der Wand einbeinig', 'Ponte al muro su una gamba', 'Single-leg wall bridge'),
+        L('Ein Fuss an der Wand, das andere Bein gestreckt nach oben. Becken hochdrücken. Nach der Hälfte wechseln.',
+          'Un piede sul muro, l’altra gamba tesa in alto. Spingi su il bacino. A metà cambia.',
+          'One foot on the wall, the other leg straight up. Push your hips up. Switch halfway.'),
+        [{ ...BACK, x: 62, legL: { to: [21, 140], bend: UP }, legR: [195, 195] },
+         { x: 70, y: 142, torso: 53, head: 100, armL: { to: [96, 178], bend: UP }, legL: { to: [21, 140], bend: UP }, legR: [190, 190] }], 1400, false, wall(13)),
+    },
+  },
+  {
+    id: 'wallangel', group: 'back', goals: ['fit', 'gentle', 'strength'],
+    variants: {
+      1: v(L('Wand-Engel klein', 'Angelo al muro piccolo', 'Small wall angels'),
+        L('Rücken, Kopf und Arme an die Wand, Ellbogen auf Schulterhöhe. Arme ein Stück nach oben schieben und zurück.',
+          'Schiena, testa e braccia al muro, gomiti all’altezza delle spalle. Fai scorrere le braccia un po’ in alto e torna.',
+          'Back, head and arms against the wall, elbows at shoulder height. Slide your arms up a little and back.'),
+        [{ ...STAND_FRONT, armL: [-80, 180], armR: [80, 180] }, { ...STAND_FRONT, armL: [-120, -175], armR: [120, 175] }], 1500),
+      2: v(L('Wand-Engel', 'Angelo al muro', 'Wall angels'),
+        L('Rücken, Kopf und Arme an der Wand. Arme der Wand entlang ganz nach oben schieben, ohne dass der Rücken abhebt.',
+          'Schiena, testa e braccia al muro. Fai scorrere le braccia fino in alto lungo il muro senza staccare la schiena.',
+          'Back, head and arms on the wall. Slide your arms all the way up along the wall without your back lifting off.'),
+        [{ ...STAND_FRONT, armL: [-90, 180], armR: [90, 180] }, { ...STAND_FRONT, armL: [-155, -170], armR: [155, 170] }], 1500),
+      3: v(L('Wand-Engel mit Halten', 'Angelo al muro con tenuta', 'Wall angels with hold'),
+        L('Wie der Wand-Engel, ganz langsam. Oben und unten 2 Sekunden halten, Schulterblätter nach unten ziehen.',
+          'Come l’angelo al muro, molto lentamente. Tieni 2 secondi in alto e in basso, scapole verso il basso.',
+          'Like wall angels, very slowly. Hold 2 seconds at the top and bottom, pull your shoulder blades down.'),
+        [{ ...STAND_FRONT, armL: [-90, 180], armR: [90, 180] }, { ...STAND_FRONT, armL: [-160, -172], armR: [160, 172] }], 2600),
+    },
+  },
+  {
+    id: 'rolldown', group: 'back', goals: ['fit', 'gentle'],
+    variants: {
+      1: v(L('Halbes Abrollen an der Wand', 'Mezza srotolata al muro', 'Half wall roll-down'),
+        L('Rücken an die Wand, Füsse etwas davor. Kinn zur Brust und Wirbel für Wirbel ein Stück abrollen, wieder hochrollen.',
+          'Schiena al muro, piedi un po’ avanti. Mento al petto e srotolati vertebra per vertebra per un tratto, poi risali.',
+          'Back against the wall, feet a little in front. Chin to chest and roll down one vertebra at a time, partway, then roll up.'),
+        [{ x: 96, y: 112, torso: 180, armL: [0, 0], legL: { to: [106, 180], bend: KNEE } },
+         { x: 96, y: 112, torso: 130, head: 100, armL: [10, 10], legL: { to: [106, 180], bend: KNEE } }], 2200, false, wall(76)),
+      2: v(L('Abrollen an der Wand', 'Srotolata al muro', 'Wall roll-down'),
+        L('Wie oben, aber tief abrollen, bis die Arme locker Richtung Boden hängen. Gesäss bleibt an der Wand.',
+          'Come sopra, ma scendi in basso finché le braccia pendono verso il pavimento. I glutei restano al muro.',
+          'As above, but roll down low until your arms hang loosely toward the floor. Your seat stays on the wall.'),
+        [{ x: 96, y: 112, torso: 180, armL: [0, 0], legL: { to: [106, 180], bend: KNEE } },
+         { x: 96, y: 114, torso: 75, head: 30, armL: [0, 0], legL: { to: [106, 180], bend: KNEE } }], 2400, false, wall(76)),
+      3: v(L('Abrollen an der Wand mit Armen oben', 'Srotolata al muro con braccia in alto', 'Wall roll-down, arms overhead'),
+        L('Arme über dem Kopf an der Wand starten. Arme mitnehmen und tief abrollen, dann Wirbel für Wirbel zurück nach oben.',
+          'Inizia con le braccia sopra la testa al muro. Portale con te e srotolati in basso, poi risali vertebra per vertebra.',
+          'Start with your arms overhead on the wall. Take them with you as you roll down low, then roll back up one vertebra at a time.'),
+        [{ x: 96, y: 112, torso: 180, armL: [180, 180], legL: { to: [106, 180], bend: KNEE } },
+         { x: 96, y: 114, torso: 75, head: 30, armL: [0, 0], legL: { to: [106, 180], bend: KNEE } }], 2600, false, wall(76)),
     },
   },
 ];
