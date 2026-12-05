@@ -2,8 +2,8 @@ import { EXERCISES } from './exercises.js';
 import { LANGS, t, pickLang } from './i18n.js';
 import { dailyPlan, dateKey, SPLIT } from './plan.js';
 import { buildSteps, currentPhase, totalSeconds } from './schedule.js';
-import { streak, isRestDay, progressionDue, applyProgression } from './progress.js';
-import { DEFAULTS, LIMITS, load, save, reset, clamp } from './storage.js';
+import { streak, isRestDay, progressionDue, applyProgression, longestStreak, withSides } from './progress.js';
+import { DEFAULTS, LIMITS, load, save, reset, clamp, exportText, mergeBackup } from './storage.js';
 import { animate } from './figure.js';
 
 const app = document.getElementById('app');
@@ -16,7 +16,10 @@ let run = null;
 
 const T = (k, v) => t(lang, k, v);
 const streakText = n => T(n === 1 ? 'home.streak1' : 'home.streak', { n });
-const variant = id => BY_ID[id].variants[state.settings.level];
+const base = slot => slot.split('@')[0]; // "donkeykick@L" -> "donkeykick"
+const sideOf = slot => slot.split('@')[1];
+const variant = slot => BY_ID[base(slot)].variants[state.settings.level];
+const nameOf = slot => variant(slot).name[lang] + (sideOf(slot) ? ` (${T(`side.${sideOf(slot)}`)})` : '');
 const minutes = sec => T('unit.min', { n: Math.max(1, Math.round(sec / 60)) });
 const persist = () => save(state);
 const sessionOf = today => state.trainedDays.filter(d => d < today).length; // Trainings vor heute bestimmen den Wechsel
@@ -39,7 +42,8 @@ function clear() {
 function figure(container, id) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', variant(id).name[lang]);
+  svg.setAttribute('aria-label', nameOf(id));
+  if (sideOf(id) === 'R') svg.style.transform = 'scaleX(-1)'; // rechte Seite: gespiegelt
   container.append(svg);
   stops.push(animate(svg, variant(id)));
 }
@@ -120,7 +124,7 @@ function home() {
   clear();
   const s = state.settings, today = dateKey();
   const session = sessionOf(today);
-  const plan = dailyPlan(session, s);
+  const plan = withSides(dailyPlan(session, s), id => variant(id).sides);
   const sec = totalSeconds(buildSteps(plan, s));
   const n = streak(state.trainedDays, today);
   const done = state.trainedDays.includes(today);
@@ -129,7 +133,8 @@ function home() {
 
   app.innerHTML = `<section class="screen">
     <header class="top"><h1>${T('app.name')}</h1>
-      <button class="icon" data-settings aria-label="${T('settings.title')}">⚙</button></header>
+      <span><button class="icon" data-history aria-label="${T('hist.title')}">📅</button>
+      <button class="icon" data-settings aria-label="${T('settings.title')}">⚙</button></span></header>
     ${n > 0 ? `<p class="streak">🔥 ${streakText(n)}</p>` : ''}
     ${prog ? `<div class="card prog"><h2>${T('prog.title')}</h2><p>${T('prog.text')}</p>
       <button class="secondary" data-prog="time">${T('prog.time')}</button>
@@ -141,13 +146,14 @@ function home() {
       <h2>${T('home.today')}</h2>
       <p class="areas">${SPLIT[session % SPLIT.length].map(g => T(`group.${g}`)).join(' + ')}</p>
       <p class="meta">${minutes(sec)} · ${T('set.rounds')}: ${s.rounds} · ${s.work}/${s.rest} s</p>
-      <ol class="plan">${plan.map(id => `<li data-fig="${id}"><div class="mini"></div><div><b>${variant(id).name[lang]}</b>
-        <small>${T(`group.${BY_ID[id].group}`)}</small></div></li>`).join('')}</ol>
+      <ol class="plan">${plan.map(id => `<li data-fig="${id}"><div class="mini"></div><div><b>${nameOf(id)}</b>
+        <small>${T(`group.${BY_ID[base(id)].group}`)}</small></div></li>`).join('')}</ol>
       <button class="primary big" data-start>${T('btn.start')}</button>`}
   </section>`;
 
   app.querySelectorAll('[data-fig]').forEach(li => figure(li.querySelector('.mini'), li.dataset.fig));
   app.querySelector('[data-settings]').onclick = settings;
+  app.querySelector('[data-history]').onclick = () => history();
   app.querySelector('[data-start]')?.addEventListener('click', () => startRun(plan));
   app.querySelector('[data-anyway]')?.addEventListener('click', () => { trainAnyway = true; home(); });
   app.querySelectorAll('[data-prog]').forEach(b => b.onclick = () => {
@@ -245,7 +251,7 @@ function showStep(step) {
   app.querySelector('.run').classList.toggle('resting', !isWork);
   app.querySelector('[data-progress]').textContent = `${T('run.round', { r: step.round, R: s.rounds })} · ${T('run.ex', { i: step.index + 1, n: run.plan.length })}`;
   app.querySelector('[data-phase]').textContent = isWork ? '' : `${T(step.type === 'rest' ? 'run.rest' : 'run.roundRest')} · ${T('run.next')}:`;
-  app.querySelector('[data-name]').textContent = v.name[lang];
+  app.querySelector('[data-name]').textContent = nameOf(step.id);
   app.querySelector('[data-cheer]').textContent = step.type === 'roundRest' ? oneOf('cheer', 8) : '';
   // Ab der letzten Übung zählt der Tag schon, falls das Handy die App vor dem Ende schliesst.
   if (step === run.steps.at(-1)) markTrained();
@@ -272,6 +278,62 @@ function endRun(completed) {
     <p class="meta">${T('done.count', { n: state.trainedDays.length })}</p>
     <button class="primary" data-home>OK</button></section>`;
   app.querySelector('[data-home]').onclick = () => { trainAnyway = false; home(); };
+}
+
+// ---------- Verlauf ----------
+function history(month = dateKey().slice(0, 7)) {
+  clear();
+  const today = dateKey(), set = new Set(state.trainedDays);
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(y, m - 1, 1, 12), days = new Date(y, m, 0).getDate();
+  const shift = (first.getDay() + 6) % 7; // Montag zuerst
+  const monthName = first.toLocaleDateString(lang, { month: 'long', year: 'numeric' });
+  const weekdays = Array.from({ length: 7 }, (_, i) => new Date(2026, 10, 30 + i, 12).toLocaleDateString(lang, { weekday: 'narrow' })); // 30.11.2026 ist ein Montag
+  const cells = Array(shift).fill('<span></span>').concat(Array.from({ length: days }, (_, i) => {
+    const key = `${month}-${String(i + 1).padStart(2, '0')}`;
+    return `<span class="${set.has(key) ? 'on' : ''} ${key === today ? 'today' : ''}">${i + 1}</span>`;
+  }));
+  const thisMonth = state.trainedDays.filter(d => d.startsWith(today.slice(0, 7))).length;
+  const stat = (n, label) => `<div><b>${n}</b><small>${label}</small></div>`;
+  const step = n => dateKey(new Date(y, m - 1 + n, 1, 12)).slice(0, 7);
+
+  app.innerHTML = `<section class="screen">
+    <header class="top"><h1>${T('hist.title')}</h1></header>
+    <div class="stats">${stat(state.trainedDays.length, T('hist.total'))}${stat(longestStreak(state.trainedDays), T('hist.longest'))}${stat(thisMonth, T('hist.month'))}</div>
+    <div class="month"><button class="icon" data-m="-1" aria-label="${T('hist.prev')}">‹</button><h2>${monthName}</h2>
+      <button class="icon" data-m="1" aria-label="${T('hist.next')}">›</button></div>
+    <div class="cal">${weekdays.map(w => `<small>${w}</small>`).join('')}${cells.join('')}</div>
+    <h2>${T('hist.backupTitle')}</h2><p class="meta">${T('hist.backupNote')}</p>
+    <button class="secondary" data-backup>${T('hist.backup')}</button>
+    <button class="secondary" data-restore>${T('hist.restore')}</button>
+    <input type="file" accept=".json,application/json" data-file hidden>
+    <div class="row"><button class="ghost" data-back>${T('btn.back')}</button></div>
+  </section>`;
+  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => history(step(Number(b.dataset.m))));
+  app.querySelector('[data-back]').onclick = home;
+  app.querySelector('[data-backup]').onclick = backup;
+  const input = app.querySelector('[data-file]');
+  app.querySelector('[data-restore]').onclick = () => input.click();
+  input.onchange = async () => {
+    try {
+      const { state: merged, added } = mergeBackup(state, await input.files[0].text());
+      state = merged; persist();
+      alert(T('hist.loaded', { n: added }));
+    } catch { alert(T('hist.loadError')); }
+    history(month);
+  };
+}
+
+// Teilen-Menü auf dem Handy (dort "In Dateien sichern"), sonst normaler Download.
+async function backup() {
+  const name = `fitness_verlauf_${dateKey().slice(2).replaceAll('-', '')}.json`;
+  const file = new File([exportText(state)], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 // ---------- Einstellungen ----------

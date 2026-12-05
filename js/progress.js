@@ -32,3 +32,12 @@ export function applyProgression(s, choice) {
   if (choice === 'level') return { ...s, level: Math.min(3, s.level + 1) };
   return { ...s, work: Math.min(120, s.work + 5) };
 }
+
+// Längste Serie nach denselben Regeln wie streak(): für jeden Trainingstag die Serie bis dahin.
+export function longestStreak(trainedDays) {
+  const days = [...new Set(trainedDays)].sort();
+  return days.reduce((best, d, i) => Math.max(best, streak(days.slice(0, i + 1), d)), 0);
+}
+
+// Einseitige Übungen kommen zweimal: erst links, dann rechts. Format "id@L" / "id@R".
+export const withSides = (ids, isSided) => ids.flatMap(id => (isSided(id) ? [`${id}@L`, `${id}@R`] : [id]));

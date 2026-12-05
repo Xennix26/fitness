@@ -36,3 +36,15 @@ export function save(state, store) {
 export function reset(store) {
   try { (store ?? globalThis.localStorage).removeItem(KEY); } catch { /* egal */ }
 }
+
+// Sicherung: dieselbe Form wie im Speicher, damit load() die Datei prüfen kann.
+export const exportText = state => JSON.stringify({ ...state, trainedDays: [...new Set(state.trainedDays)].sort() }, null, 1);
+
+// Geladene Tage kommen zu den vorhandenen dazu, nichts geht verloren. Einstellungen nur, wenn noch keine da sind.
+export function mergeBackup(state, text) {
+  const raw = JSON.parse(text); // wirft bei kaputter Datei
+  if (!raw || !Array.isArray(raw.trainedDays)) throw new Error('keine Sicherung von Fitness by Angie');
+  const got = load({ getItem: () => text });
+  const trainedDays = [...new Set([...state.trainedDays, ...got.trainedDays])].sort();
+  return { state: { ...state, settings: state.settings ?? got.settings, trainedDays }, added: trainedDays.length - state.trainedDays.length };
+}

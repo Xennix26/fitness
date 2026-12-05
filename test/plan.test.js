@@ -6,16 +6,17 @@ import { EXERCISES } from '../js/exercises.js';
 const byId = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
 const S = { goal: 'fit', level: 2, count: 6 };
 const inArea = (id, area) => byId[id].group === area;
+const slots = (plan, level) => plan.reduce((n, id) => n + (byId[id].variants[level].sides ? 2 : 1), 0);
 
 test('same session and settings give the same plan', () => {
   assert.deepEqual(dailyPlan(4, S), dailyPlan(4, S));
 });
 
-test('plan has requested length and no duplicates for every goal and day of the split', () => {
-  for (const goal of ['fit', 'strength', 'endurance', 'gentle']) for (const count of [3, 4, 6, 8]) for (let session = 0; session < 9; session++) {
-    const p = dailyPlan(session, { ...S, goal, count });
-    assert.equal(p.length, count, `${goal}/${count}/${session}`);
-    assert.equal(new Set(p).size, count, `${goal}/${count}/${session}`);
+test('left and right count as two: every training fills exactly count places, no duplicates', () => {
+  for (const level of [1, 2, 3]) for (const goal of ['fit', 'strength', 'endurance', 'gentle']) for (const count of [3, 4, 5, 6, 7, 8]) for (let session = 0; session < 12; session++) {
+    const p = dailyPlan(session, { goal, level, count }), at = `${level}/${goal}/${count}/${session}`;
+    assert.equal(slots(p, level), count, at);
+    assert.equal(new Set(p).size, p.length, at);
   }
 });
 
@@ -23,7 +24,8 @@ test('each training covers the two areas of its split day, alternating', () => {
   for (let session = 0; session < 6; session++) {
     const [a, b] = SPLIT[session % 3];
     const p = dailyPlan(session, S);
-    p.forEach((id, i) => assert.ok(inArea(id, i % 2 ? b : a), `${session}: ${id} at ${i} should be ${i % 2 ? b : a}`));
+    assert.ok(inArea(p[0], a), `${session}: starts with ${a}`);
+    assert.ok(p.some(id => inArea(id, b)) && p.every(id => inArea(id, a) || inArea(id, b)), `${session}: ${p}`);
   }
 });
 

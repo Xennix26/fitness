@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { streak, isRestDay, progressionDue, applyProgression } from '../js/progress.js';
+import { streak, isRestDay, progressionDue, applyProgression, longestStreak, withSides } from '../js/progress.js';
 import { addDays, dateKey } from '../js/plan.js';
 
 // Muster ab 2026-12-01: T = trainiert, - = nicht trainiert. Gibt [trainedDays, today] zurück; today = Tag nach dem Muster.
@@ -68,4 +68,15 @@ test('applyProgression raises level or time within limits', () => {
   assert.deepEqual(applyProgression(s, 'time'), { level: 2, work: 65, count: 6 });
   assert.deepEqual(applyProgression({ ...s, level: 3 }, 'level'), { ...s, level: 3 });
   assert.deepEqual(applyProgression({ ...s, work: 120 }, 'time'), { ...s, work: 120 });
+});
+
+test('longestStreak finds the best run, also after a break', () => {
+  const [d] = days('TTTTT--TT');
+  assert.equal(longestStreak(d), 5);
+  assert.equal(longestStreak([]), 0);
+  assert.equal(longestStreak(days('TTT-TTTT')[0]), 7); // ein freier Tag erlaubt
+});
+
+test('withSides doubles one-sided exercises, left first', () => {
+  assert.deepEqual(withSides(['a', 'b', 'c'], id => id === 'b'), ['a', 'b@L', 'b@R', 'c']);
 });

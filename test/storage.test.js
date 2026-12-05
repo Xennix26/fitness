@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULTS, load, save, reset, clamp } from '../js/storage.js';
+import { DEFAULTS, load, save, reset, clamp, exportText, mergeBackup } from '../js/storage.js';
 
 const fakeStore = (init = {}) => {
   const m = { ...init };
@@ -55,4 +55,25 @@ test('blocked localStorage (getter throws) does not crash load, save or reset', 
   } finally {
     if (orig) Object.defineProperty(globalThis, 'localStorage', orig); else delete globalThis.localStorage;
   }
+});
+
+test('backup round trip adds missing days and keeps existing settings', () => {
+  const phone = { settings: { ...DEFAULTS(2), goal: 'gentle' }, trainedDays: ['2026-12-03', '2026-12-04'], completedSinceSuggestion: 1 };
+  const file = exportText({ settings: DEFAULTS(1), trainedDays: ['2026-12-01', '2026-12-03', 'kaputt'], completedSinceSuggestion: 0 });
+  const { state, added } = mergeBackup(phone, file);
+  assert.deepEqual(state.trainedDays, ['2026-12-01', '2026-12-03', '2026-12-04']);
+  assert.equal(added, 1);
+  assert.equal(state.settings.goal, 'gentle');
+});
+
+test('backup on a fresh phone takes the settings from the file', () => {
+  const { state } = mergeBackup({ settings: null, trainedDays: [], completedSinceSuggestion: 0 }, exportText({ settings: DEFAULTS(3), trainedDays: ['2026-12-01'] }));
+  assert.equal(state.settings.level, 3);
+  assert.deepEqual(state.trainedDays, ['2026-12-01']);
+});
+
+test('a broken or foreign file is refused', () => {
+  const s = { settings: null, trainedDays: [], completedSinceSuggestion: 0 };
+  assert.throws(() => mergeBackup(s, 'kein json'));
+  assert.throws(() => mergeBackup(s, '{"foo": 1}'));
 });

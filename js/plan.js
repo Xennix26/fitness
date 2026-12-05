@@ -30,18 +30,42 @@ function shuffled(list, rnd) {
   return a;
 }
 
+// Nimmt ab Position start Übungen, bis need Plätze belegt sind. Eine Übung mit links und rechts belegt 2 Plätze;
+// passt sie nicht mehr, kommt die nächste, die passt. extra: Reserve (Übungen für andere Ziele), nur wenn die Liste nicht reicht.
+function take(list, start, need, slots, extra = []) {
+  const out = [];
+  let used = 0;
+  const order = [...list.map((_, k) => list[(start + k) % list.length]), ...extra];
+  for (const id of order) {
+    if (used >= need) break;
+    if (used + slots(id) <= need) { out.push(id); used += slots(id); }
+  }
+  // Bleibt ein Platz frei und gibt es nur noch Übungen mit links und rechts: eine einfache Übung gegen eine solche tauschen.
+  const twoSided = order.find(id => slots(id) === 2 && !out.includes(id));
+  const single = out.findLastIndex(id => slots(id) === 1);
+  if (used === need - 1 && twoSided && single >= 0) { out[single] = twoSided; used += 1; }
+  return { out, used };
+}
+
 // session = Anzahl Trainingstage vor heute. Jeder Bereich hat eine feste Reihenfolge, die reihum abgearbeitet wird:
 // eine Übung kommt erst wieder, wenn alle anderen ihres Bereichs dran waren.
+// Rückgabe: Übungs-IDs ohne Seite. Die App macht aus einseitigen Übungen "id@L" und "id@R"; zusammen ergibt das genau count Plätze.
 export function dailyPlan(session, { goal, level, count }, exercises = EXERCISES) {
   const areas = SPLIT[session % SPLIT.length], visit = Math.floor(session / SPLIT.length);
+  const slots = id => (exercises.find(e => e.id === id).variants?.[level]?.sides ? 2 : 1);
+  let spare = 0; // Plätze, die der erste Bereich nicht füllen konnte, gehen an den zweiten
   const lists = areas.map((area, a) => {
-    const need = Math.ceil((count - a) / 2);
+    const base = Math.ceil((count - a) / 2);
     const pool = exercises.filter(e => e.group === area);
     const rnd = seeded(`${area}|${goal}|${level}`);
     const fit = shuffled(pool.filter(e => e.goals.includes(goal)), rnd);
-    const list = (fit.length >= need ? fit : [...fit, ...shuffled(pool.filter(e => !fit.includes(e)), rnd)]).map(e => e.id);
-    const n = Math.min(need, list.length);
-    return Array.from({ length: n }, (_, i) => list[(visit * n + i) % list.length]);
+    const list = (fit.length >= base ? fit : [...fit, ...shuffled(pool.filter(e => !fit.includes(e)), rnd)]).map(e => e.id);
+    const extra = pool.map(e => e.id).filter(id => !list.includes(id));
+    let pos = 0;
+    for (let v = 0; v < visit; v++) pos += take(list, pos, base, slots).out.length;
+    const { out, used } = take(list, pos, base + spare, slots, extra);
+    spare = base + spare - used;
+    return out;
   });
   const out = []; // abwechselnd Bereich 1, Bereich 2
   for (let i = 0; i < Math.max(...lists.map(l => l.length)); i++) for (const l of lists) if (l[i]) out.push(l[i]);

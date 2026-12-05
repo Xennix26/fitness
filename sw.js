@@ -1,5 +1,5 @@
 // Bei jeder Veröffentlichung hochzählen, sonst bekommen installierte Apps die neue Version nicht.
-const CACHE = 'fba-v2';
+const CACHE = 'fba-v3';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'js/app.js', 'js/exercises.js', 'js/figure.js', 'js/i18n.js', 'js/plan.js', 'js/progress.js', 'js/schedule.js', 'js/storage.js'];
 
