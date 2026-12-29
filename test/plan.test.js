@@ -73,3 +73,8 @@ test('as many stretches as exercises, for the areas of the day, standing before 
     assert.ok(p.every((e, i) => !i || !p[i - 1].floor || e.floor), at);
   }
 });
+
+test('with 6 places every stretch gets its turn', () => {
+  const seen = new Set(Array.from({ length: 60 }, (_, session) => stretchPlan(session, { ...S, count: 6 })).flat());
+  assert.deepEqual(STRETCHES.map(e => e.id).filter(id => !seen.has(id)), []);
+});
