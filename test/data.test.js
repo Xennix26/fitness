@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EXERCISES } from '../js/exercises.js';
+import { EXERCISES, STRETCHES } from '../js/exercises.js';
 import { LANGS, STRINGS, t, pickLang } from '../js/i18n.js';
 
 const GROUPS = ['legs', 'glutes', 'core', 'back', 'arms', 'cardio'];
 const GOALS = ['fit', 'strength', 'endurance', 'gentle'];
 
 test('exercise ids are unique', () => {
-  const ids = EXERCISES.map(e => e.id);
+  const ids = [...EXERCISES, ...STRETCHES].map(e => e.id);
   assert.equal(new Set(ids).size, ids.length);
 });
 
@@ -53,4 +53,9 @@ test('pickLang maps phone language to de/it/en', () => {
   assert.equal(pickLang('de-CH'), 'de');
   assert.equal(pickLang('fr-CH'), 'de');
   assert.equal(pickLang(undefined), 'de');
+});
+
+test('every area has one stretch with texts in all languages', () => {
+  assert.deepEqual(STRETCHES.map(e => e.group).sort(), [...GROUPS].sort());
+  for (const e of STRETCHES) for (const l of LANGS) assert.ok(e.variants[1].name[l]?.trim() && e.variants[1].howto[l]?.trim(), `${e.id} ${l}`);
 });

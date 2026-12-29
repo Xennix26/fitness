@@ -1,4 +1,7 @@
-export function buildSteps(ids, { work, rest, roundRest, rounds }) {
+const STRETCH_SECONDS = 30; // pro Seite; Bereiche mit links und rechts dauern also 60
+const CHANGE_SECONDS = 10; // Zeit zum Umstellen vor der ersten Dehnung
+
+export function buildSteps(ids, { work, rest, roundRest, rounds }, stretches = []) {
   const steps = [];
   for (let round = 1; round <= rounds; round++) {
     ids.forEach((id, index) => {
@@ -7,6 +10,8 @@ export function buildSteps(ids, { work, rest, roundRest, rounds }) {
       steps.push({ type: 'work', id, round, index, seconds: work });
     });
   }
+  if (stretches.length) steps.push({ type: 'stretchRest', id: stretches[0], round: rounds, index: 0, seconds: CHANGE_SECONDS });
+  stretches.forEach((id, index) => steps.push({ type: 'stretch', id, round: rounds, index, seconds: STRETCH_SECONDS })); // dazwischen keine Pausen
   return steps;
 }
 

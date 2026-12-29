@@ -17,11 +17,11 @@
 <body>
 <div id="list"></div>
 <script type="module">
-  import { EXERCISES } from './js/exercises.js';
+  import { EXERCISES, STRETCHES } from './js/exercises.js';
   import { animate } from './js/figure.js';
   const list = document.getElementById('list');
   const only = new URLSearchParams(location.search).get('g');
-  for (const e of EXERCISES.filter(e => !only || e.group === only)) {
+  for (const e of [...EXERCISES, ...STRETCHES].filter(e => !only || e.group === only)) {
     const row = document.createElement('div');
     row.className = 'row';
     row.innerHTML = `<h2>${e.id} · ${e.group}</h2><div class="grid"></div>`;

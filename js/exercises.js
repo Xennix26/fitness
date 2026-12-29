@@ -635,3 +635,61 @@ export const EXERCISES = [
     },
   },
 ];
+
+// Stretching am Schluss: eine Dehnung pro Bereich, für alle Niveaus gleich. Mit one() je 30 Sekunden links und rechts.
+const all = variant => ({ 1: variant, 2: variant, 3: variant });
+export const STRETCHES = [
+  {
+    id: 'st-quad', group: 'legs',
+    variants: all(one(v(L('Oberschenkel dehnen', 'Allungamento quadricipiti', 'Quad stretch'),
+      L('An der Wand abstützen, Fuss hinten fassen und sanft zum Gesäss ziehen. Knie bleiben nebeneinander.',
+        'Appoggiati al muro, prendi il piede dietro e tiralo dolcemente verso i glutei. Ginocchia vicine.',
+        'Hold on to the wall, grab your foot behind you and gently pull it to your seat. Keep your knees together.'),
+      [{ ...STAND, armL: { to: [140, 80], bend: ELBOW }, armR: { to: [83, 115], bend: ELBOW }, legR: [355, 205] },
+       { ...STAND, armL: { to: [140, 80], bend: ELBOW }, armR: { to: [81, 113], bend: ELBOW }, legR: [351, 206] }], 2500, false, wall(142)))),
+  },
+  {
+    id: 'st-cobra', group: 'core',
+    variants: all(v(L('Kobra', 'Cobra', 'Cobra stretch'),
+      L('Auf dem Bauch, Hände unter den Schultern. Oberkörper sanft hochdrücken, Hüfte bleibt am Boden, Schultern tief.',
+        'A pancia in giù, mani sotto le spalle. Solleva dolcemente il busto, bacino a terra, spalle basse.',
+        'On your belly, hands under your shoulders. Gently press your chest up, hips stay down, shoulders low.'),
+      [{ ...BELLY, torso: 125, head: 160, armL: { to: [126, 180], bend: ELBOW } },
+       { ...BELLY, torso: 129, head: 165, armL: { to: [126, 180], bend: ELBOW } }], 2500)),
+  },
+  {
+    id: 'st-glutes', group: 'glutes',
+    variants: all(one(v(L('Knie zur Brust', 'Ginocchio al petto', 'Knee to chest'),
+      L('Auf dem Rücken ein Knie mit den Händen zur Brust ziehen. Das andere Bein bleibt lang am Boden.',
+        'Sulla schiena, tira un ginocchio al petto con le mani. L’altra gamba resta distesa a terra.',
+        'On your back, pull one knee to your chest with your hands. The other leg stays long on the floor.'),
+      [{ ...BACK, legL: [270, 270], armL: { to: [106, 144], bend: UP }, legR: [138, 262] },
+       { ...BACK, legL: [270, 270], armL: { to: [109, 146], bend: UP }, legR: [144, 266] }], 2500))),
+  },
+  {
+    id: 'st-child', group: 'back',
+    variants: all(v(L('Kindhaltung', 'Posizione del bambino', 'Child’s pose'),
+      L('Auf die Fersen setzen, Oberkörper nach vorn ablegen, Arme lang ausstrecken. Ruhig in den Rücken atmen.',
+        'Siediti sui talloni, porta il busto in avanti e distendi le braccia. Respira con calma nella schiena.',
+        'Sit on your heels, fold forward and stretch your arms out long. Breathe calmly into your back.'),
+      [{ x: 70, y: 156, torso: 86, head: 80, armL: [68, 85], legL: [62, 270] },
+       { x: 70, y: 157, torso: 84, head: 78, armL: [70, 86], legL: [63, 270] }], 2500)),
+  },
+  {
+    id: 'st-arms', group: 'arms',
+    variants: all(one(v(L('Arm und Brust dehnen an der Wand', 'Allungamento braccio e petto al muro', 'Arm and chest stretch at the wall'),
+      L('Rücken zur Wand, einen Arm gestreckt nach hinten, Hand auf Schulterhöhe an die Wand. Brust sanft nach vorn.',
+        'Schiena verso il muro, un braccio teso indietro, mano al muro all’altezza della spalla. Petto dolcemente in avanti.',
+        'Back to the wall, one arm straight behind you, hand on the wall at shoulder height. Gently open your chest forward.'),
+      [{ ...STAND, armR: { to: [51, 66], bend: ELBOW } }, { ...STAND, torso: 178, armR: { to: [51, 66], bend: ELBOW } }], 2500, false, wall(43)))),
+  },
+  {
+    id: 'st-fold', group: 'cardio',
+    variants: all(v(L('Vorbeuge im Stehen', 'Flessione in avanti in piedi', 'Standing forward fold'),
+      L('Füsse hüftbreit, Knie weich. Oberkörper nach vorn hängen lassen, Kopf und Arme locker, ruhig ausatmen.',
+        'Piedi larghi come i fianchi, ginocchia morbide. Lascia cadere il busto in avanti, testa e braccia rilassate, espira.',
+        'Feet hip-width, soft knees. Let your upper body hang forward, head and arms loose, breathe out calmly.'),
+      [{ x: 95, y: 112, torso: 50, head: 25, armL: { to: [106, 176], bend: ELBOW }, legL: [0, 0] },
+       { x: 95, y: 112, torso: 47, head: 24, armL: { to: [105, 177], bend: ELBOW }, legL: [0, 0] }], 2500)),
+  },
+];

@@ -1,7 +1,10 @@
-import { EXERCISES } from './exercises.js';
+import { EXERCISES, STRETCHES } from './exercises.js';
 
 // 3er-Wechsel: jedes Training übt zwei Bereiche, nach drei Trainings beginnt es von vorn.
 export const SPLIT = [['legs', 'core'], ['glutes', 'back'], ['arms', 'cardio']];
+
+// Eine Dehnung pro Bereich des Tages.
+export const stretchPlan = session => SPLIT[session % SPLIT.length].map(area => STRETCHES.find(s => s.group === area).id);
 
 export function dateKey(d = new Date()) {
   const p = n => String(n).padStart(2, '0');

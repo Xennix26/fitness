@@ -40,3 +40,8 @@ test('currentPhase finds the step from elapsed time', () => {
   assert.equal(currentPhase(s, 1500000).done, true);
   assert.equal(currentPhase(s, 9e9).done, true);
 });
+
+test('stretching comes last: 10 s to change, then 30 s per entry without rests', () => {
+  const steps = buildSteps(['a', 'b'], { work: 10, rest: 5, roundRest: 20, rounds: 2 }, ['s@L', 's@R', 'c']);
+  assert.deepEqual(steps.slice(-5).map(s => [s.type, s.id, s.seconds]), [['work', 'b', 10], ['stretchRest', 's@L', 10], ['stretch', 's@L', 30], ['stretch', 's@R', 30], ['stretch', 'c', 30]]);
+});

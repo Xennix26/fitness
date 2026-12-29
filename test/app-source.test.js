@@ -15,5 +15,5 @@ test('resuming after pause asks for the wake lock again', () => {
 });
 
 test('a workout counts once its last exercise has started', () => {
-  assert.match(fn('showStep'), /run\.steps\.at\(-1\)\) markTrained\(\)/);
+  assert.match(fn('showStep'), /isStretch \|\| step === run\.steps\.findLast\(x => x\.type === 'work'\)\) markTrained\(\)/);
 });

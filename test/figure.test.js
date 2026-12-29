@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolvePose, lerpPose, joints, SEG, poseAt } from '../js/figure.js';
-import { EXERCISES } from '../js/exercises.js';
+import { EXERCISES, STRETCHES } from '../js/exercises.js';
 
 const near = (a, b, eps = 0.5) => Math.abs(a - b) < eps;
 const A = { x: 100, y: 112, torso: 180, head: 180, armL: [0, 0], armR: [0, 0], legL: [0, 0], legR: [0, 0] };
@@ -40,7 +40,7 @@ test('unreachable target gives a straight limb pointing at it', () => {
 });
 
 test('every exercise pose resolves to finite numbers and stays inside the picture', () => {
-  for (const e of EXERCISES) for (const lvl of [1, 2, 3]) for (const raw of e.variants[lvl].poses) {
+  for (const e of [...EXERCISES, ...STRETCHES]) for (const lvl of [1, 2, 3]) for (const raw of e.variants[lvl].poses) {
     const p = resolvePose(raw);
     for (const k of ['armL', 'armR', 'legL', 'legR']) assert.ok(p[k].every(Number.isFinite), `${e.id}/${lvl} ${k}`);
     const j = joints(p);

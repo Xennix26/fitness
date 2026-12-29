@@ -1,13 +1,13 @@
-import { EXERCISES } from './exercises.js';
+import { EXERCISES, STRETCHES } from './exercises.js';
 import { LANGS, t, pickLang } from './i18n.js';
-import { dailyPlan, dateKey, SPLIT } from './plan.js';
+import { dailyPlan, stretchPlan, dateKey, SPLIT } from './plan.js';
 import { buildSteps, currentPhase, totalSeconds } from './schedule.js';
 import { streak, isRestDay, progressionDue, applyProgression, longestStreak, withSides } from './progress.js';
 import { DEFAULTS, LIMITS, load, save, reset, clamp, exportText, mergeBackup } from './storage.js';
 import { animate } from './figure.js';
 
 const app = document.getElementById('app');
-const BY_ID = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
+const BY_ID = Object.fromEntries([...EXERCISES, ...STRETCHES].map(e => [e.id, e]));
 let state = load();
 let lang = state.settings?.lang ?? pickLang(navigator.language);
 let stops = [];
@@ -21,6 +21,7 @@ const sideOf = slot => slot.split('@')[1];
 const variant = slot => BY_ID[base(slot)].variants[state.settings.level];
 const nameOf = slot => variant(slot).name[lang] + (sideOf(slot) ? ` (${T(`side.${sideOf(slot)}`)})` : '');
 const minutes = sec => T('unit.min', { n: Math.max(1, Math.round(sec / 60)) });
+const stretchSlots = session => withSides(stretchPlan(session), id => BY_ID[id].variants[1].sides);
 const persist = () => save(state);
 const sessionOf = today => state.trainedDays.filter(d => d < today).length; // Trainings vor heute bestimmen den Wechsel
 const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
@@ -64,7 +65,7 @@ function stepperHtml(s) {
 function bindSteppers(root, s) {
   const refresh = () => {
     for (const [k, , unit] of FIELDS) root.querySelector(`[data-out="${k}"]`).textContent = `${s[k]}${unit ? ' ' + unit : ''}`;
-    const sec = totalSeconds(buildSteps(Array(s.count).fill('x'), s));
+    const sec = totalSeconds(buildSteps(Array(s.count).fill('x'), s, stretchSlots(0)));
     root.querySelector('[data-total]').textContent = T('set.total', { n: minutes(sec) });
   };
   root.querySelectorAll('.stepper button').forEach(b => b.addEventListener('click', () => {
@@ -125,7 +126,10 @@ function home() {
   const s = state.settings, today = dateKey();
   const session = sessionOf(today);
   const plan = withSides(dailyPlan(session, s), id => variant(id).sides);
-  const sec = totalSeconds(buildSteps(plan, s));
+  const stretches = stretchSlots(session);
+  const sec = totalSeconds(buildSteps(plan, s, stretches));
+  const item = id => `<li data-fig="${id}"><div class="mini"></div><div><b>${nameOf(id)}</b>
+        <small>${T(`group.${BY_ID[base(id)].group}`)}</small></div></li>`;
   const n = streak(state.trainedDays, today);
   const done = state.trainedDays.includes(today);
   const rest = !trainAnyway && isRestDay(state.trainedDays, today);
@@ -146,15 +150,16 @@ function home() {
       <h2>${T('home.today')}</h2>
       <p class="areas">${SPLIT[session % SPLIT.length].map(g => T(`group.${g}`)).join(' + ')}</p>
       <p class="meta">${minutes(sec)} · ${T('set.rounds')}: ${s.rounds} · ${s.work}/${s.rest} s</p>
-      <ol class="plan">${plan.map(id => `<li data-fig="${id}"><div class="mini"></div><div><b>${nameOf(id)}</b>
-        <small>${T(`group.${BY_ID[base(id)].group}`)}</small></div></li>`).join('')}</ol>
+      <ol class="plan">${plan.map(item).join('')}</ol>
+      <h2>${T('run.stretch')}</h2>
+      <ol class="plan">${stretches.map(item).join('')}</ol>
       <button class="primary big" data-start>${T('btn.start')}</button>`}
   </section>`;
 
   app.querySelectorAll('[data-fig]').forEach(li => figure(li.querySelector('.mini'), li.dataset.fig));
   app.querySelector('[data-settings]').onclick = settings;
   app.querySelector('[data-history]').onclick = () => history();
-  app.querySelector('[data-start]')?.addEventListener('click', () => startRun(plan));
+  app.querySelector('[data-start]')?.addEventListener('click', () => startRun(plan, stretches));
   app.querySelector('[data-anyway]')?.addEventListener('click', () => { trainAnyway = true; home(); });
   app.querySelectorAll('[data-prog]').forEach(b => b.onclick = () => {
     if (b.dataset.prog !== 'no') state.settings = clamp(applyProgression(s, b.dataset.prog));
@@ -181,10 +186,10 @@ async function wakeLock() {
   try { run.lock = await navigator.wakeLock?.request('screen'); } catch { /* nicht unterstützt */ }
 }
 
-function startRun(plan) {
+function startRun(plan, stretches) {
   beep(660, 60); // Audio im Klick freischalten (iOS)
-  const steps = buildSteps(plan, state.settings);
-  run = { plan, steps, elapsed: 0, since: Date.now(), running: true, shown: -1, lastBeep: null };
+  const steps = buildSteps(plan, state.settings, stretches);
+  run = { plan, stretches, steps, elapsed: 0, since: Date.now(), running: true, shown: -1, lastBeep: null };
   wakeLock();
   renderRunShell();
   run.timer = setInterval(tick, 200);
@@ -212,7 +217,10 @@ function renderRunShell() {
   </section>`;
   app.querySelector('[data-pause]').onclick = togglePause;
   app.querySelector('[data-skip]').onclick = skip;
-  app.querySelector('[data-stop]').onclick = () => { if (confirm(T('run.stopConfirm'))) endRun(false); };
+  app.querySelector('[data-stop]').onclick = () => {
+    if (run.steps[run.shown].type.startsWith('stretch')) return endRun(true); // Übungen sind geschafft
+    if (confirm(T('run.stopConfirm'))) endRun(false);
+  };
 }
 
 function togglePause() {
@@ -247,14 +255,14 @@ function tick() {
 
 function showStep(step) {
   stops.forEach(s => s()); stops = [];
-  const s = state.settings, v = variant(step.id), isWork = step.type === 'work';
+  const s = state.settings, v = variant(step.id), isWork = step.type === 'work', isStretch = step.type.startsWith('stretch');
   app.querySelector('.run').classList.toggle('resting', !isWork);
-  app.querySelector('[data-progress]').textContent = `${T('run.round', { r: step.round, R: s.rounds })} · ${T('run.ex', { i: step.index + 1, n: run.plan.length })}`;
-  app.querySelector('[data-phase]').textContent = isWork ? '' : `${T(step.type === 'rest' ? 'run.rest' : 'run.roundRest')} · ${T('run.next')}:`;
+  app.querySelector('[data-progress]').textContent = isStretch ? `${step.index + 1}/${run.stretches.length}` : `${T('run.round', { r: step.round, R: s.rounds })} · ${T('run.ex', { i: step.index + 1, n: run.plan.length })}`;
+  app.querySelector('[data-phase]').textContent = isWork ? '' : step.type === 'stretch' ? T('run.stretch') : `${T({ rest: 'run.rest', roundRest: 'run.roundRest', stretchRest: 'run.stretch' }[step.type])} · ${T('run.next')}:`;
   app.querySelector('[data-name]').textContent = nameOf(step.id);
   app.querySelector('[data-cheer]').textContent = step.type === 'roundRest' ? oneOf('cheer', 8) : '';
   // Ab der letzten Übung zählt der Tag schon, falls das Handy die App vor dem Ende schliesst.
-  if (step === run.steps.at(-1)) markTrained();
+  if (isStretch || step === run.steps.findLast(x => x.type === 'work')) markTrained();
   app.querySelector('[data-howto-text]').textContent = v.howto[lang];
   const big = app.querySelector('[data-big]');
   big.replaceChildren();
