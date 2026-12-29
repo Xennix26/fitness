@@ -55,7 +55,7 @@ test('pickLang maps phone language to de/it/en', () => {
   assert.equal(pickLang(undefined), 'de');
 });
 
-test('every area has one stretch with texts in all languages', () => {
-  assert.deepEqual(STRETCHES.map(e => e.group).sort(), [...GROUPS].sort());
+test('every stretch has a valid group and texts in all languages', () => {
+  for (const e of STRETCHES) assert.ok(GROUPS.includes(e.group), e.id);
   for (const e of STRETCHES) for (const l of LANGS) assert.ok(e.variants[1].name[l]?.trim() && e.variants[1].howto[l]?.trim(), `${e.id} ${l}`);
 });

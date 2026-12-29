@@ -21,7 +21,6 @@ const sideOf = slot => slot.split('@')[1];
 const variant = slot => BY_ID[base(slot)].variants[state.settings.level];
 const nameOf = slot => variant(slot).name[lang] + (sideOf(slot) ? ` (${T(`side.${sideOf(slot)}`)})` : '');
 const minutes = sec => T('unit.min', { n: Math.max(1, Math.round(sec / 60)) });
-const stretchSlots = session => withSides(stretchPlan(session), id => BY_ID[id].variants[1].sides);
 const persist = () => save(state);
 const sessionOf = today => state.trainedDays.filter(d => d < today).length; // Trainings vor heute bestimmen den Wechsel
 const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
@@ -65,7 +64,7 @@ function stepperHtml(s) {
 function bindSteppers(root, s) {
   const refresh = () => {
     for (const [k, , unit] of FIELDS) root.querySelector(`[data-out="${k}"]`).textContent = `${s[k]}${unit ? ' ' + unit : ''}`;
-    const sec = totalSeconds(buildSteps(Array(s.count).fill('x'), s, stretchSlots(0)));
+    const sec = totalSeconds(buildSteps(Array(s.count).fill('x'), s, Array(s.count).fill('x')));
     root.querySelector('[data-total]').textContent = T('set.total', { n: minutes(sec) });
   };
   root.querySelectorAll('.stepper button').forEach(b => b.addEventListener('click', () => {
@@ -125,8 +124,9 @@ function home() {
   clear();
   const s = state.settings, today = dateKey();
   const session = sessionOf(today);
-  const plan = withSides(dailyPlan(session, s), id => variant(id).sides);
-  const stretches = stretchSlots(session);
+  const sided = id => variant(id).sides;
+  const plan = withSides(dailyPlan(session, s), sided);
+  const stretches = withSides(stretchPlan(session, s), sided);
   const sec = totalSeconds(buildSteps(plan, s, stretches));
   const item = id => `<li data-fig="${id}"><div class="mini"></div><div><b>${nameOf(id)}</b>
         <small>${T(`group.${BY_ID[base(id)].group}`)}</small></div></li>`;

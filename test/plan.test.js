@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyPlan, dateKey, addDays, SPLIT } from '../js/plan.js';
-import { EXERCISES } from '../js/exercises.js';
+import { dailyPlan, stretchPlan, dateKey, addDays, SPLIT } from '../js/plan.js';
+import { EXERCISES, STRETCHES } from '../js/exercises.js';
 
 const byId = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
 const S = { goal: 'fit', level: 2, count: 6 };
@@ -61,4 +61,15 @@ test('dateKey uses local time and addDays crosses months', () => {
   assert.equal(dateKey(new Date(2027, 0, 1, 0, 5)), '2027-01-01');
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
   assert.equal(addDays('2026-03-01', -1), '2026-02-28');
+});
+
+test('as many stretches as exercises, for the areas of the day, standing before floor', () => {
+  const st = Object.fromEntries(STRETCHES.map(e => [e.id, e]));
+  for (const count of [3, 4, 5, 6, 7, 8]) for (const level of [1, 2, 3]) for (let session = 0; session < 60; session++) {
+    const p = stretchPlan(session, { ...S, level, count }).map(id => st[id]), at = `${count}/${level}/${session}: ${p.map(e => e.id)}`;
+    assert.equal(p.reduce((n, e) => n + (e.variants[level].sides ? 2 : 1), 0), count, at);
+    assert.equal(new Set(p).size, p.length, at);
+    assert.deepEqual([...new Set(p.map(e => e.group))].sort(), [...SPLIT[session % 3]].sort(), at);
+    assert.ok(p.every((e, i) => !i || !p[i - 1].floor || e.floor), at);
+  }
 });

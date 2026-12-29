@@ -636,7 +636,8 @@ export const EXERCISES = [
   },
 ];
 
-// Stretching am Schluss: eine Dehnung pro Bereich, für alle Niveaus gleich. Mit one() je 30 Sekunden links und rechts.
+// Stretching am Schluss: für alle Niveaus gleich. Jeder Bereich braucht mindestens 4 Plätze (links und rechts = 2), davon eine Dehnung ohne Seiten.
+// floor: am Boden, kommt nach den Dehnungen im Stehen. Mit one() je 30 Sekunden links und rechts.
 const all = variant => ({ 1: variant, 2: variant, 3: variant });
 export const STRETCHES = [
   {
@@ -649,7 +650,7 @@ export const STRETCHES = [
        { ...STAND, armL: { to: [140, 80], bend: ELBOW }, armR: { to: [81, 113], bend: ELBOW }, legR: [351, 206] }], 2500, false, wall(142)))),
   },
   {
-    id: 'st-cobra', group: 'core',
+    id: 'st-cobra', floor: true, group: 'core',
     variants: all(v(L('Kobra', 'Cobra', 'Cobra stretch'),
       L('Auf dem Bauch, Hände unter den Schultern. Oberkörper sanft hochdrücken, Hüfte bleibt am Boden, Schultern tief.',
         'A pancia in giù, mani sotto le spalle. Solleva dolcemente il busto, bacino a terra, spalle basse.',
@@ -658,7 +659,7 @@ export const STRETCHES = [
        { ...BELLY, torso: 129, head: 165, armL: { to: [126, 180], bend: ELBOW } }], 2500)),
   },
   {
-    id: 'st-glutes', group: 'glutes',
+    id: 'st-glutes', floor: true, group: 'glutes',
     variants: all(one(v(L('Knie zur Brust', 'Ginocchio al petto', 'Knee to chest'),
       L('Auf dem Rücken ein Knie mit den Händen zur Brust ziehen. Das andere Bein bleibt lang am Boden.',
         'Sulla schiena, tira un ginocchio al petto con le mani. L’altra gamba resta distesa a terra.',
@@ -667,7 +668,7 @@ export const STRETCHES = [
        { ...BACK, legL: [270, 270], armL: { to: [109, 146], bend: UP }, legR: [144, 266] }], 2500))),
   },
   {
-    id: 'st-child', group: 'back',
+    id: 'st-child', floor: true, group: 'back',
     variants: all(v(L('Kindhaltung', 'Posizione del bambino', 'Child’s pose'),
       L('Auf die Fersen setzen, Oberkörper nach vorn ablegen, Arme lang ausstrecken. Ruhig in den Rücken atmen.',
         'Siediti sui talloni, porta il busto in avanti e distendi le braccia. Respira con calma nella schiena.',
@@ -691,5 +692,96 @@ export const STRETCHES = [
         'Feet hip-width, soft knees. Let your upper body hang forward, head and arms loose, breathe out calmly.'),
       [{ x: 95, y: 112, torso: 50, head: 25, armL: { to: [106, 176], bend: ELBOW }, legL: [0, 0] },
        { x: 95, y: 112, torso: 47, head: 24, armL: { to: [105, 177], bend: ELBOW }, legL: [0, 0] }], 2500)),
+  },
+  {
+    id: 'st-calf', group: 'legs',
+    variants: all(one(v(L('Wade dehnen an der Wand', 'Allungamento polpaccio al muro', 'Calf stretch at the wall'),
+      L('Hände an die Wand, ein Bein gestreckt nach hinten. Ferse in den Boden drücken, vorderes Knie leicht beugen.', 'Mani al muro, una gamba tesa indietro. Premi il tallone a terra, piega un po’ il ginocchio davanti.', 'Hands on the wall, one leg straight behind you. Press the heel down, bend your front knee a little.'),
+      [{ x: 92, y: 120, torso: 165, armL: { to: [148, 78], bend: ELBOW }, legL: { to: [115, 180], bend: KNEE }, legR: { to: [60, 180], bend: KNEE } },
+       { x: 94, y: 121, torso: 164, armL: { to: [148, 78], bend: ELBOW }, legL: { to: [115, 180], bend: KNEE }, legR: { to: [60, 180], bend: KNEE } }], 2500, false, wall(150)))),
+  },
+  {
+    id: 'st-longsit', floor: true, group: 'legs',
+    variants: all(v(L('Vorbeuge im Sitzen', 'Flessione in avanti da seduti', 'Seated forward fold'),
+      L('Mit gestreckten Beinen sitzen, Rücken lang. Mit den Händen Richtung Füsse wandern, ohne zu wippen.', 'Seduti con le gambe tese, schiena lunga. Cammina con le mani verso i piedi senza molleggiare.', 'Sit with your legs straight, back long. Walk your hands toward your feet without bouncing.'),
+      [{ x: 60, y: 170, torso: 135, head: 115, armL: { to: [128, 162], bend: ELBOW }, legL: [90, 90] },
+       { x: 60, y: 170, torso: 130, head: 108, armL: { to: [132, 163], bend: ELBOW }, legL: [90, 90] }], 2500)),
+  },
+  {
+    id: 'st-side', group: 'core',
+    variants: all(one(v(L('Seitbeuge im Stehen', 'Flessione laterale in piedi', 'Standing side bend'),
+      L('Füsse hüftbreit, einen Arm über den Kopf strecken und langsam zur anderen Seite neigen. Hüfte bleibt gerade.', 'Piedi larghi come i fianchi, un braccio sopra la testa e piegati piano dall’altro lato. Bacino fermo.', 'Feet hip-width, reach one arm overhead and slowly lean to the other side. Keep your hips straight.'),
+      [{ ...STAND_FRONT, y: 110, torso: 193, armL: [-8, -4], armR: [195, 215], legL: { to: [88, 180], bend: UP }, legR: { to: [112, 180], bend: KNEE } },
+       { ...STAND_FRONT, y: 110, torso: 199, armL: [-8, -4], armR: [202, 224], legL: { to: [88, 180], bend: UP }, legR: { to: [112, 180], bend: KNEE } }], 2500))),
+  },
+  {
+    id: 'st-long', floor: true, group: 'core',
+    variants: all(v(L('Lang strecken im Liegen', 'Allungarsi da sdraiati', 'Lying full-body stretch'),
+      L('Auf dem Rücken Arme über den Kopf und Beine lang ausstrecken. Dich so lang wie möglich machen, ruhig atmen.', 'Sulla schiena, distendi le braccia sopra la testa e le gambe. Allungati il più possibile, respira con calma.', 'On your back, stretch your arms overhead and your legs long. Make yourself as long as you can, breathe calmly.'),
+      [{ ...BACK, x: 76, armL: [96, 90], legL: [270, 270] },
+       { ...BACK, x: 76, armL: [90, 88], legL: [270, 270] }], 2500)),
+  },
+  {
+    id: 'st-knees', floor: true, group: 'glutes',
+    variants: all(v(L('Beide Knie zur Brust', 'Entrambe le ginocchia al petto', 'Both knees to chest'),
+      L('Auf dem Rücken beide Knie umfassen und sanft zur Brust ziehen. Kopf und Schultern bleiben locker am Boden.', 'Sulla schiena, abbraccia le ginocchia e tirale dolcemente al petto. Testa e spalle rilassate a terra.', 'On your back, hug both knees and gently pull them to your chest. Head and shoulders stay relaxed on the floor.'),
+      [{ ...BACK, armL: { to: [106, 144], bend: UP }, legL: [138, 262] },
+       { ...BACK, armL: { to: [109, 146], bend: UP }, legL: [144, 266] }], 2500)),
+  },
+  {
+    id: 'st-hip', floor: true, group: 'glutes',
+    variants: all(one(v(L('Hüftbeuger dehnen', 'Allungamento flessori dell’anca', 'Hip flexor stretch'),
+      L('Ein Knie am Boden, der andere Fuss vorn. Gesäss anspannen und die Hüfte sanft nach vorn schieben.', 'Un ginocchio a terra, l’altro piede avanti. Contrai i glutei e spingi dolcemente il bacino in avanti.', 'One knee on the floor, the other foot in front. Squeeze your glutes and gently push your hips forward.'),
+      [{ x: 90, y: 147, torso: 180, armL: [15, 50], legL: { to: [126, 180], bend: KNEE }, legR: [322, 270] },
+       { x: 93, y: 149, torso: 182, armL: [15, 50], legL: { to: [126, 180], bend: KNEE }, legR: [317, 270] }], 2500))),
+  },
+  {
+    id: 'st-wallback', group: 'back',
+    variants: all(v(L('Rücken strecken an der Wand', 'Allungamento schiena al muro', 'Back stretch at the wall'),
+      L('Hände an die Wand, Hüfte nach hinten schieben, bis der Rücken waagrecht ist. Kopf zwischen den Armen.', 'Mani al muro, porta il bacino indietro finché la schiena è orizzontale. Testa tra le braccia.', 'Hands on the wall, push your hips back until your back is level. Head between your arms.'),
+      [{ x: 78, y: 112, torso: 95, head: 88, armL: { to: [176, 104], bend: ELBOW }, legL: [0, 0] },
+       { x: 78, y: 112, torso: 91, head: 84, armL: { to: [176, 104], bend: ELBOW }, legL: [0, 0] }], 2500, false, wall(178))),
+  },
+  {
+    id: 'st-reach', group: 'back',
+    variants: all(v(L('Nach oben strecken', 'Allungarsi verso l’alto', 'Overhead reach'),
+      L('Aufrecht stehen, beide Arme weit nach oben strecken und den ganzen Rücken lang machen. Schultern bleiben tief.', 'In piedi dritto, allunga le braccia verso l’alto e distendi tutta la schiena. Spalle basse.', 'Stand tall, reach both arms up and lengthen your whole back. Keep your shoulders low.'),
+      [{ ...STAND_FRONT, armL: [-168, -178], armR: [168, 178] },
+       { ...STAND_FRONT, armL: [-172, 180], armR: [172, 180] }], 2500)),
+  },
+  {
+    id: 'st-ball', floor: true, group: 'back',
+    variants: all(v(L('Runder Rücken im Sitzen', 'Schiena rotonda da seduti', 'Seated round back'),
+      L('Im Sitzen die Knie umfassen, Kinn zur Brust und den Rücken rund machen. Nach hinten gegen die Arme ziehen.', 'Da seduti abbraccia le ginocchia, mento al petto e arrotonda la schiena. Tira indietro contro le braccia.', 'Sit and hug your knees, chin to chest and round your back. Pull back against your arms.'),
+      [{ x: 75, y: 169, torso: 168, head: 125, armL: { to: [114, 148], bend: ELBOW }, legL: { to: [115, 180], bend: KNEE } },
+       { x: 75, y: 169, torso: 174, head: 122, armL: { to: [112, 148], bend: ELBOW }, legL: { to: [115, 180], bend: KNEE } }], 2500)),
+  },
+  {
+    id: 'st-cross', group: 'arms',
+    variants: all(one(v(L('Arm über die Brust ziehen', 'Braccio davanti al petto', 'Cross-body arm stretch'),
+      L('Einen Arm gestreckt quer vor die Brust nehmen und mit der anderen Hand sanft heranziehen. Schulter bleibt tief.', 'Porta un braccio teso davanti al petto e tiralo dolcemente con l’altra mano. Spalla bassa.', 'Bring one straight arm across your chest and gently pull it in with the other hand. Keep the shoulder low.'),
+      [{ ...STAND_FRONT, armL: { to: [72, 66], bend: -1 }, armR: [274, 270] },
+       { ...STAND_FRONT, armL: { to: [70, 64], bend: -1 }, armR: [272, 268] }], 2500))),
+  },
+  {
+    id: 'st-clasp', group: 'arms',
+    variants: all(v(L('Hände hinter dem Rücken', 'Mani dietro la schiena', 'Hands clasped behind back'),
+      L('Hände hinter dem Rücken verschränken, Arme strecken und leicht anheben. Brust öffnen, Schultern nach hinten.', 'Intreccia le mani dietro la schiena, distendi le braccia e alzale un po’. Apri il petto, spalle indietro.', 'Clasp your hands behind your back, straighten your arms and lift them a little. Open your chest, shoulders back.'),
+      [{ ...STAND, armL: [325, 325] },
+       { ...STAND, torso: 178, armL: [312, 312] }], 2500)),
+  },
+  {
+    id: 'st-squat', group: 'cardio',
+    variants: all(v(L('Tiefe Hocke', 'Accosciata profonda', 'Deep squat hold'),
+      L('Füsse etwas breiter als die Hüfte, tief in die Hocke sinken. Rücken lang, Fersen möglichst am Boden.', 'Piedi un po’ più larghi dei fianchi, scendi in accosciata profonda. Schiena lunga, talloni a terra se possibile.', 'Feet a bit wider than your hips, sink into a deep squat. Back long, heels down if you can.'),
+      [{ x: 82, y: 154, torso: 152, armL: [70, 100], legL: { to: [98, 180], bend: KNEE } },
+       { x: 82, y: 156, torso: 154, armL: [70, 100], legL: { to: [98, 180], bend: KNEE } }], 2500)),
+  },
+  {
+    id: 'st-inner', group: 'cardio',
+    variants: all(one(v(L('Innenschenkel dehnen', 'Allungamento interno coscia', 'Inner thigh stretch'),
+      L('Beine weit auseinander, ein Knie beugen, das andere Bein bleibt gestreckt. Gewicht ruhig zur Seite verlagern.', 'Gambe larghe, piega un ginocchio, l’altra gamba resta tesa. Sposta il peso di lato con calma.', 'Legs wide apart, bend one knee, the other leg stays straight. Calmly shift your weight to the side.'),
+      [{ front: true, x: 82, y: 134, torso: 178, armL: [-25, 30], armR: [25, -30], legL: { to: [56, 180], bend: UP }, legR: { to: [143, 180], bend: -1 } },
+       { front: true, x: 80, y: 137, torso: 178, armL: [-25, 30], armR: [25, -30], legL: { to: [56, 180], bend: UP }, legR: { to: [143, 180], bend: -1 } }], 2500))),
   },
 ];

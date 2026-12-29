@@ -3,9 +3,6 @@ import { EXERCISES, STRETCHES } from './exercises.js';
 // 3er-Wechsel: jedes Training übt zwei Bereiche, nach drei Trainings beginnt es von vorn.
 export const SPLIT = [['legs', 'core'], ['glutes', 'back'], ['arms', 'cardio']];
 
-// Eine Dehnung pro Bereich des Tages.
-export const stretchPlan = session => SPLIT[session % SPLIT.length].map(area => STRETCHES.find(s => s.group === area).id);
-
 export function dateKey(d = new Date()) {
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -61,7 +58,7 @@ export function dailyPlan(session, { goal, level, count }, exercises = EXERCISES
     const base = Math.ceil((count - a) / 2);
     const pool = exercises.filter(e => e.group === area);
     const rnd = seeded(`${area}|${goal}|${level}`);
-    const fit = shuffled(pool.filter(e => e.goals.includes(goal)), rnd);
+    const fit = shuffled(pool.filter(e => e.goals?.includes(goal)), rnd);
     const list = (fit.length >= base ? fit : [...fit, ...shuffled(pool.filter(e => !fit.includes(e)), rnd)]).map(e => e.id);
     const extra = pool.map(e => e.id).filter(id => !list.includes(id));
     let pos = 0;
@@ -73,4 +70,10 @@ export function dailyPlan(session, { goal, level, count }, exercises = EXERCISES
   const out = []; // abwechselnd Bereich 1, Bereich 2
   for (let i = 0; i < Math.max(...lists.map(l => l.length)); i++) for (const l of lists) if (l[i]) out.push(l[i]);
   return out;
+}
+
+// Gleich viele Dehnungen wie Übungen, für dieselben Bereiche. Zuerst im Stehen, dann am Boden, damit man nur einmal wechselt.
+export function stretchPlan(session, settings) {
+  const floor = id => (STRETCHES.find(s => s.id === id).floor ? 1 : 0);
+  return dailyPlan(session, settings, STRETCHES).sort((a, b) => floor(a) - floor(b));
 }
