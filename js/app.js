@@ -1,5 +1,5 @@
 import { EXERCISES, STRETCHES } from './exercises.js';
-import { LANGS, t, pickLang } from './i18n.js';
+import { CONTACT, LANGS, t, pickLang } from './i18n.js';
 import { dailyPlan, stretchPlan, dateKey, SPLIT } from './plan.js';
 import { buildSteps, currentPhase, totalSeconds } from './schedule.js';
 import { streak, isRestDay, progressionDue, applyProgression, longestStreak, withSides } from './progress.js';
@@ -84,6 +84,8 @@ const LANG_NAMES = { de: 'Deutsch', it: 'Italiano', en: 'English' };
 const goalOptions = () => ['fit', 'strength', 'endurance', 'gentle'].map(g => [g, T(`goal.${g}`), T(`goal.${g}.d`)]);
 const levelOptions = () => [1, 2, 3].map(l => [String(l), T(`level.${l}`), T(`level.${l}.d`)]);
 
+const healthHtml = () => `<ul>${[1, 2, 3, 4].map(i => `<li>${T(`health.${i}`)}</li>`).join('')}</ul>`;
+
 // ---------- Ersteinrichtung ----------
 function onboarding(step = 0, draft = { lang, goal: 'fit', level: 2 }) {
   clear();
@@ -97,24 +99,30 @@ function onboarding(step = 0, draft = { lang, goal: 'fit', level: 2 }) {
     app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = draft.lang = b.dataset.lang; onboarding(0, draft); });
     app.querySelector('[data-next]').onclick = () => next(draft);
   } else if (step === 1) {
+    app.innerHTML = `<section class="screen"><h2>${T('health.title')}</h2>${healthHtml()}
+      <button class="primary" data-next>${T('health.ok')}</button>
+      <div class="row"><button class="ghost" data-back>${T('btn.back')}</button></div></section>`;
+    app.querySelector('[data-next]').onclick = () => next(draft);
+    app.querySelector('[data-back]').onclick = () => onboarding(0, draft);
+  } else if (step === 2) {
     app.innerHTML = `<section class="screen"><h2>${T('onb.goal')}</h2>
       <div class="choices">${choiceHtml('goal', goalOptions(), draft.goal)}</div>
       <div class="row"><button class="ghost" data-back>${T('btn.back')}</button></div></section>`;
     app.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => next({ ...draft, goal: b.dataset.goal }));
-    app.querySelector('[data-back]').onclick = () => onboarding(0, draft);
-  } else if (step === 2) {
+    app.querySelector('[data-back]').onclick = () => onboarding(1, draft);
+  } else if (step === 3) {
     app.innerHTML = `<section class="screen"><h2>${T('onb.level')}</h2>
       <div class="choices">${choiceHtml('level', levelOptions(), String(draft.level))}</div>
       <div class="row"><button class="ghost" data-back>${T('btn.back')}</button></div></section>`;
     app.querySelectorAll('[data-level]').forEach(b => b.onclick = () => next({ ...draft, level: Number(b.dataset.level) }));
-    app.querySelector('[data-back]').onclick = () => onboarding(1, draft);
+    app.querySelector('[data-back]').onclick = () => onboarding(2, draft);
   } else {
     const s = { ...DEFAULTS(draft.level), ...draft };
     app.innerHTML = `<section class="screen"><h2>${T('onb.setup')}</h2>${stepperHtml(s)}
       <button class="primary" data-save>${T('btn.next')}</button>
       <div class="row"><button class="ghost" data-back>${T('btn.back')}</button></div></section>`;
     bindSteppers(app, s);
-    app.querySelector('[data-back]').onclick = () => onboarding(2, draft);
+    app.querySelector('[data-back]').onclick = () => onboarding(3, draft);
     app.querySelector('[data-save]').onclick = () => { state.settings = clamp(s); persist(); home(); };
   }
 }
@@ -358,6 +366,7 @@ function settings() {
       <h2>${T('onb.setup')}</h2>${stepperHtml(s)}
       <button class="primary" data-save>${T('btn.save')}</button>
       <div class="row"><button class="ghost" data-cancel>${T('btn.cancel')}</button></div>
+      <button class="ghost" data-info>${T('info.title')}</button>
       <button class="danger" data-reset>${T('settings.reset')}</button>
     </section>`;
     bindSteppers(app, s);
@@ -366,12 +375,25 @@ function settings() {
     app.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { s.level = Number(b.dataset.level); render(); });
     app.querySelector('[data-save]').onclick = () => { state.settings = clamp(s); persist(); home(); };
     app.querySelector('[data-cancel]').onclick = () => { lang = state.settings.lang; home(); };
+    app.querySelector('[data-info]').onclick = () => info(render); // render behält ungespeicherte Änderungen
     app.querySelector('[data-reset]').onclick = () => {
       if (!confirm(T('settings.resetConfirm'))) return;
       reset(); state = load(); lang = pickLang(navigator.language); onboarding();
     };
   };
   render();
+}
+
+// ---------- Gesundheit, Datenschutz, Kontakt (auch direkt unter /#info) ----------
+function info(back) {
+  clear();
+  app.innerHTML = `<section class="screen">
+    <h1>${T('info.title')}</h1>
+    <h2>${T('info.health')}</h2>${healthHtml()}
+    <h2>${T('info.privacy')}</h2>${[1, 2, 3, 4, 5].map(i => `<p>${T(`info.p${i}`)}</p>`).join('')}
+    <h2>${T('info.contact')}</h2><p>${CONTACT.name}<br><a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
+    <button class="primary" data-back>${T('btn.back')}</button></section>`;
+  app.querySelector('[data-back]').onclick = back;
 }
 
 // "Heute" neu berechnen, wenn die App wieder sichtbar wird (z.B. am nächsten Morgen)
@@ -382,4 +404,5 @@ document.addEventListener('visibilitychange', () => {
 });
 
 try { navigator.storage?.persist?.()?.catch(() => {}); } catch { /* Browser bittet nicht um dauerhaften Speicher */ }
-if (state.settings) home(); else onboarding();
+const start = () => { if (state.settings) home(); else onboarding(); };
+if (location.hash === '#info') info(() => { location.hash = ''; start(); }); else start();

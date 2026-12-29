@@ -22,6 +22,10 @@ h1 { font-size: 1.6rem; margin: 0.4em 0; letter-spacing: -0.01em; }
 h2 { font-size: 1.15rem; margin: 1.2em 0 0.5em; }
 p { margin: 0.4em 0; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+ul { padding-left: 1.2em; margin: 0.4em 0; }
+li + li { margin-top: 0.5em; }
+.plan li + li { margin-top: 0; }
+a { color: var(--accent); }
 .row { display: flex; gap: 10px; margin-top: 10px; }
 .row > * { flex: 1; }
 .meta, small { color: var(--muted); }

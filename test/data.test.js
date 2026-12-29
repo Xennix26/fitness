@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES, STRETCHES } from '../js/exercises.js';
-import { LANGS, STRINGS, t, pickLang } from '../js/i18n.js';
+import { CONTACT, LANGS, STRINGS, t, pickLang } from '../js/i18n.js';
 
 const GROUPS = ['legs', 'glutes', 'core', 'back', 'arms', 'cardio'];
 const GOALS = ['fit', 'strength', 'endurance', 'gentle'];
@@ -58,4 +58,9 @@ test('pickLang maps phone language to de/it/en', () => {
 test('every stretch has a valid group and texts in all languages', () => {
   for (const e of STRETCHES) assert.ok(GROUPS.includes(e.group), e.id);
   for (const e of STRETCHES) for (const l of LANGS) assert.ok(e.variants[1].name[l]?.trim() && e.variants[1].howto[l]?.trim(), `${e.id} ${l}`);
+});
+
+test('contact for the privacy page is filled in', () => {
+  assert.ok(CONTACT.name.trim());
+  assert.match(CONTACT.email, /^[^@\s]+@[^@\s]+\.[^@\s]+$/);
 });
